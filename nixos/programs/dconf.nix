@@ -86,9 +86,24 @@ let
       name = "launcher";
     }
     {
+      keys = "<Super>minus";
+      run = "ddcutil setvcp 10 - 10";
+      name = "Decrease brightness";
+    }
+    {
+      keys = "<Super>equal";
+      run = "ddcutil setvcp 10 + 10";
+      name = "Increase brightness";
+    }
+    {
       keys = "Pause";
       run = "/home/Kerambit/.user/bin/scroll-lock-led";
-      name = "turn on keyboard LED by scroll-lock";
+      name = "Turn on keyboard LED";
+    }
+    {
+      keys = "<Super>d";
+      run = "gnome-control-center display";
+      name = "Launch display settings";
     }
   ];
 in
@@ -99,6 +114,7 @@ in
         "org/gnome/desktop/wm/keybindings" = {
           switch-input-source = gTypes.mkEmptyArray gTypes.string;
           switch-input-source-backward = gTypes.mkEmptyArray gTypes.string;
+          show-desktop = gTypes.mkEmptyArray gTypes.string;
         };
         "org/gnome/settings-daemon/plugins/power" = {
           sleep-inactive-ac-type = "nothing";

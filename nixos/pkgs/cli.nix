@@ -74,4 +74,6 @@
   qbittorrent
   exfat
   exfatprogs
+  ddcutil
+  ddcui
 ])

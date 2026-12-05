@@ -6,6 +6,7 @@ local lib = package.user.lib
 ---@class Set
 
 ---@overload fun(tbl: table): Set
+lib.Set = {}
 local Set = {}
 local Setmt = { type = "Set" }
 setmetatable(Set, Set)
@@ -311,5 +312,4 @@ function Set:__call(tbl)
 	return Set.new(tbl)
 end
 
-package.user.lib.Set = Set
 return lib

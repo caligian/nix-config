@@ -1,5 +1,6 @@
 { pkgs, ... }:
 (with pkgs; [
+  google-cursor
   ulauncher
   firefox
   chromium
@@ -15,4 +16,5 @@
   zoom-us
   pavucontrol
   blueman
+  ungoogled-chromium
 ])

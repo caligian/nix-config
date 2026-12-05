@@ -11,7 +11,7 @@
         gst_all_1.gst-libav
         libtheora
         libxml2
-        openssl_1_1
+        openssl
         libwebp
         libvdpau
         speex

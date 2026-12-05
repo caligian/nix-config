@@ -4,6 +4,7 @@
 }:
 {
   hardware = {
+    i2c.enable = true;
     acpilight.enable = true;
     enableRedistributableFirmware = true;
     amdgpu = {

@@ -218,10 +218,10 @@ end
 function nvim.cmd(...)
 	local cmd = table.concat({ ... }, "\n")
 	local ok, value_or_msg = pcall(vim.api.nvim_exec2, cmd, { output = false })
-  local metadata = {cmd = cmd}
+	local metadata = { cmd = cmd }
 
 	if not ok then
-    local err = nvim.NvimExecError:new(value_or_msg)
+		local err = nvim.NvimExecError:new(value_or_msg)
 		return Err:new(err, metadata)
 	else
 		return Ok:new(value_or_msg, metadata)
@@ -311,13 +311,30 @@ function nvim.touch(dir)
 		end
 
 		cmd(":tabnew")
-    cmd(paste0(":e ", new_file))
-    cmd(paste0("chdir ", dir))
+		cmd(paste0(":e ", new_file))
+		cmd(paste0("chdir ", dir))
 	end)
 end
 
 function nvim.cabbrev(cmd, abbrev)
 	vim.cmd(paste0(":cnoreabbr ", abbrev, " ", cmd))
+end
+
+function nvim.defsnippet(ft, trigger, expansion)
+	local ls = require("luasnip")
+	local parse = ls.parser.parse_snippet
+	ls.add_snippets(ft, {
+		parse(trigger, expansion),
+	})
+end
+
+---@param specs table<string,table<string, string>>
+function nvim.defsnippets(specs)
+	for ft, spec in pairs(specs) do
+		for trigger, expansion in pairs(spec) do
+			nvim.defsnippet(ft, trigger, expansion)
+		end
+	end
 end
 
 nvim.strftime = vim.fn.strftime
@@ -359,5 +376,7 @@ package.user.lib.in_visual_mode = nvim.in_visual_mode
 package.user.lib.in_normal_mode = nvim.in_normal_mode
 package.user.lib.rmtermcodes = nvim.replace_termcodes
 package.user.lib.get_mode = nvim.get_mode
+package.user.lib.defsnippet = nvim.defsnippet
+package.user.lib.defsnippets = nvim.defsnippets
 
 return lib

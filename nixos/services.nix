@@ -1,6 +1,14 @@
 {
+  pkgs,
+  lib,
+  config,
   ...
 }:
+let
+  xfce4Session = pkgs.xfce4-session.overrideAttrs (_: {
+    passthru.providedSessions = [ "xfce" ];
+  });
+in
 {
   services = {
     geoclue2.enable = false;
@@ -10,9 +18,14 @@
         layout = "us";
         options = "caps:escape";
       };
-      desktopManager.cinnamon.enable = false;
-      displayManager.lightdm.enable = false;
-      videoDrivers = [ "amdgpu" ];
+      desktopManager = {
+        cinnamon.enable = false;
+        xfce.enable = false;
+      };
+      displaymanager = {
+        lightdm.enable = false;
+      };
+      displayManager.videoDrivers = [ "amdgpu" ];
       deviceSection = ''
         Option "VariableRefresh" "false"
       '';
@@ -29,7 +42,12 @@
         enable = false;
         wayland.enable = false;
       };
-      defaultSession = "sway";
+      # defaultSession = "sway";
+      # sessionPackages = lib.mkForce [
+      #   xfce4Session
+      #   pkgs.sway
+      #   pkgs.gnome
+      # ];
     };
     desktopManager = {
       gnome.enable = true;
@@ -125,6 +143,7 @@
     libinput.enable = true;
     avahi.enable = false;
     opensnitch.enable = false;
+    accounts-daemon.enable = true;
     logind.settings = {
       Login = {
         HandleLidSwitch = "ignore";

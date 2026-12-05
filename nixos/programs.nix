@@ -30,19 +30,33 @@ let
 in
 {
   programs = myDconf // {
-    sway = {
-      enable = true;
-      wrapperFeatures.gtk = true;
-      extraOptions = [
-        "--config"
-        "${swayDir}/config"
-      ];
-    };
+    # {
+    #   sway = {
+    #     enable = true;
+    #     wrapperFeatures.gtk = true;
+    #     extraOptions = [
+    #       "--config"
+    #       "${swayDir}/config"
+    #     ];
+    #   }
+    #
     ssh = {
       startAgent = false;
       # askPassword = "${pkgs.kdePackages.ksshaskpass}/bin/ksshaskpass";
     };
-    gamemode.enable = true;
+    gamemode = {
+      enable = true;
+      enableRenice = true;
+      settings = {
+        general = {
+          renice = 10;
+        };
+        custom = {
+          start = "/run/current-system/sw/bin/ryzen-boost-start";
+          end = "/run/current-system/sw/bin/ryzen-boost-end";
+        };
+      };
+    };
     steam.enable = false;
     gpaste.enable = true;
     firefox.enable = true;
@@ -107,7 +121,7 @@ in
       ];
     };
     gamescope = {
-      enable = false;
+      enable = true;
       capSysNice = true;
     };
     steam = {

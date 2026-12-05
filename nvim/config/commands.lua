@@ -39,7 +39,7 @@ local buffer_opts = {
 }
 
 command("BufferProjectBrowse", function(buf)
-	local proj = project.buf_find(buf)
+	local proj = project.find(buf)
 	if proj then
 		neotree(proj)
 	end
@@ -60,7 +60,7 @@ end, buffer_opts)
 command("CurrentBufferName", as_fun(':echo expand("%:p")'), { nargs = 0 })
 command("CurrentBufferDir", as_fun(':echo expand("%:p:h")'), { nargs = 0 })
 command("CurrentBufferProject", function()
-	local proj = lib.project.buf_find(0)
+	local proj = lib.project.find(0)
 	if proj then
 		print(proj)
 	end

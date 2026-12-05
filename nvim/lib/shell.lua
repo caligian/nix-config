@@ -52,7 +52,7 @@ function shell.getcwd(bufnr, root)
   end
 
   root = root or package.user.config.workspace
-  return project.buf_find(bufnr, {
+  return project.find(bufnr, {
     default = buffer.dirname,
     check_depth = root.check_depth,
   })
@@ -412,7 +412,7 @@ function shell.setup_keymaps()
   nmap('xv', 'split_right', { desc = 'Split below' })
   nmap('xd', function()
     local buf = buffer.current()
-    local dir = project.buf_find(buf)
+    local dir = project.find(buf)
 
     if fs.is_dir(dir) then
       global_shell:cd_buffer_dir(buffer.current())

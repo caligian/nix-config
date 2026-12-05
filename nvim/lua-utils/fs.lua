@@ -9,7 +9,9 @@ lpath.env = require("path.env")
 ---Common path utilities
 ---When called with arguments, join arguments with '/' and return the path
 ---@overload fun(...: string): string
-local path = {}
+lib.path = lib.bless({})
+lib.fs = lib.path
+local path = lib.path
 
 path.cd = lfs.chdir
 path.chdir = lfs.chdir
@@ -813,8 +815,6 @@ lib.spit = path.spit
 lib.find_git_dirs = path.git_dirs
 lib.find_down = path.search_children
 lib.find_up = path.search_parents
-lib.path = path
-lib.fs = path
 
 --- Globals
 dirname = path.dirname

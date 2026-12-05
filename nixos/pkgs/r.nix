@@ -1,6 +1,12 @@
 { pkgs, ... }:
 let
   rPkgs = with pkgs.rPackages; [
+    googlesheets4
+    rvest
+    shinyjs
+    purrr
+    DT
+    patchwork
     stringdist
     rstudiothemes
     languageserver
@@ -36,13 +42,13 @@ let
       packages = rPkgs;
     }
   );
-  rStudio = (
-    pkgs.rstudioWrapper.override {
-      packages = rPkgs;
-    }
-  );
+  # rStudio = (
+  #   pkgs.rstudioWrapper.override {
+  #     packages = rPkgs;
+  #   }
+  # );
 in
 [
   r
-  rStudio
+  # rStudio
 ]

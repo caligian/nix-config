@@ -1,5 +1,5 @@
 if vim.g.loaded_lua_utils_definitions then
-	return
+	return package.user
 else
 	vim.g.loaded_lua_utils_definitions = true
 end

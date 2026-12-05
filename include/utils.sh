@@ -1,10 +1,5 @@
 #!/usr/bin/env bash
 
-function wl-cp() {
-  [[ ! -f $1 ]] && echo "No such file exists: $1" && exit 1
-  cat "$1" | wl-copy
-}
-
 function symlink() {
   [[ -z $1 ]] && echo "No path provided" && return 1
   [[ -z $2 ]] && echo "No link name provided" && return 1
@@ -226,7 +221,7 @@ function sys-switch-reload() {
   done
 
   for file in "${my_nixos_files[@]}"; do
-    sudo cp -vr "$file" /etc/nixos/"${file}"
+    sudo cp --parents -vr "$file" /etc/nixos/
   done
 
   popd -1
@@ -271,4 +266,64 @@ function bookmark-open() {
   else
     echo "Not implemented" && return 1
   fi
+}
+
+clip() {
+  local action="${1:-paste}"
+  shift 2>/dev/null || true
+
+  local desktop="${XDG_CURRENT_DESKTOP,,}"
+  local backend
+
+  if [ -n "${SWAYSOCK:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ] && [[ "$desktop" == *sway* ]]; then
+    backend="sway"
+  elif [[ "$desktop" == *gnome* ]]; then
+    backend="gnome"
+  elif [[ "$desktop" == *xfce* ]]; then
+    backend="xfce"
+  elif [ -n "${WAYLAND_DISPLAY:-}" ]; then
+    backend="sway"
+  else
+    backend="xfce"
+  fi
+
+  case "$action" in
+    copy)
+      local data
+      if [ "$#" -gt 0 ]; then
+        data="$*"
+      else
+        data="$(cat)"
+      fi
+
+      case "$backend" in
+        gnome)
+          printf '%s' "$data" | gpaste-client --use-index get 0
+          ;;
+        sway)
+          printf '%s' "$data" | wl-copy
+          ;;
+        xfce)
+          printf '%s' "$data" | xsel -b -i
+          ;;
+      esac
+      ;;
+    paste)
+      case "$backend" in
+        gnome)
+          gpaste-client
+          ;;
+        sway)
+          wl-paste --no-newline
+          ;;
+        xfce)
+          xsel -b -o
+          ;;
+      esac
+      ;;
+    *)
+      echo "Usage: clip [copy [text]|paste]" >&2
+      return 1
+      ;;
+  esac
 }

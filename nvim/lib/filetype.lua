@@ -161,7 +161,7 @@ function filetype:set_repl_config(cmd, opts)
 		end
 
 		local buf = buffer.current()
-		local proj = project.buf_find(buf, opts.root or {})
+		local proj = project.find(buf, opts.root or {})
 		local dir = fs.dirname(vim.api.nvim_buf_get_name(buf))
 		return cmd(buf, { project = proj, dir = dir, workspace = proj })
 	end

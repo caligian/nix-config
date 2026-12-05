@@ -8,7 +8,8 @@ local lib = package.user.lib
 ---@field string str
 
 ---String matching utilities for template strings
-local placeholder = {}
+lib.placeholder = {}
+local placeholder = lib.placeholder
 
 placeholder.example = [[[project]
 name = "{name}"

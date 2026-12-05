@@ -9,8 +9,12 @@ local list = lib.list
 local buffer = lib.buffer
 
 --- Bookmark stuff
-local bookmark = { file = paste0(vim.env.HOME, "/bookmarks.json") }
-lib.bookmark = bookmark
+lib.bookmark = { file = paste0(vim.env.HOME, "/bookmarks.json") }
+local bookmark = lib.bookmark
+
+function bookmark.exists(path)
+  return package.user.state.bookmarks[path] ~= nil
+end
 
 function bookmark.load()
 	if fs.is_file(bookmark.file) then
@@ -18,24 +22,45 @@ function bookmark.load()
 	end
 end
 
----@param file? str|int
+---@param path str
 ---@return boolean
-function bookmark.add(file)
-	file = file or buffer.current()
-	if is.num(file) then
-		if vim.fn.bufexists(file) == 0 then
-			errorf("Invalid buffer: %d", file)
-		else
-			file = vim.fn.bufname(file)
-		end
-	end
-
-	if not fs.is_file(file) and not fs.is_dir(file) then
+function bookmark.add(path)
+	if not is.path(path) then
+		printf("Nonexistent path: %s", path)
 		return false
 	else
-		vim.cmd(paste(':! bookmark --add "%:p"'))
-		return true
+		path = fs.abspath(path)
 	end
+
+	vim.cmd(string.format(':! bookmark --add "%s"', path))
+	return true
+end
+
+---@param buf? int
+---@return boolean
+function bookmark.add_buffer(buf)
+	buf = buf or buffer.current()
+  buf = buf == 0 and buffer.current() or buf
+
+	if not buffer.exists(buf) then
+		printf("Nonexistent buffer: %d", buf)
+		return false
+	end
+
+	return bookmark.add(buffer.get_name(buf))
+end
+
+---@param buf? int
+---@return boolean
+function bookmark.add_buffer_dir(buf)
+	buf = buf or buffer.current()
+  buf = buf == 0 and buffer.current() or buf
+
+	if not buffer.exists(buf) then
+		printf("Nonexistent buffer: %d", buf)
+		return false
+	end
+	return bookmark.add(buffer.get_dirname(buf))
 end
 
 function bookmark.list()
@@ -90,22 +115,25 @@ function bookmark.setup_commands()
 	local map = lib.command
 
 	map("BookmarkAddBuffer", function(path)
-		path = is.int(path) and as.int(path) or vim.fn.bufnr(path)
-		if not buffer.exists(path) then
-			printf("Invalid buffer ID %s", path)
+		if not is.int(path) then
+			printf("Expected integer, got %s", path)
+			return
 		else
-			printf("Bookmarked buffer %d [%s]", path, buffer.get_name(path))
-			bookmark.add(path)
+			bookmark.add_buffer(tonumber(path))
+		end
+	end, { desc = "Bookmark buffer", complete = "buffer", nargs = 1 })
+
+	map("BookmarkAddBufferDir", function(path)
+		if not is.int(path) then
+			printf("Expected integer, got %s", path)
+			return
+		else
+			bookmark.add_buffer_dir(tonumber(path))
 		end
 	end, { desc = "Bookmark buffer", complete = "buffer", nargs = 1 })
 
 	map("BookmarkAddFile", function(path, _)
-		if not fs.is_file(path) then
-			printf("Nonexistent file %s", path)
-		else
-			printf("Bookmarked file %s", path)
-			bookmark.add(path)
-		end
+    bookmark.add(path)
 	end, {
 		desc = "Bookmark file",
 		complete = "file",
@@ -113,13 +141,7 @@ function bookmark.setup_commands()
 	})
 
 	map("BookmarkAddDir", function(path, _)
-		path = is.file(path) and fs.dirname(path) or path
-		if not fs.is_dir(path) then
-			printf("Nonexistent directory %s", path)
-		else
-			bookmark.add(path)
-			printf("Bookmarked directory %s", path)
-		end
+    bookmark.add(path)
 	end, {
 		desc = "Bookmark directory",
 		complete = "dir",
@@ -131,21 +153,13 @@ function bookmark.setup_keymaps()
 	local map = lib.kbd.map
 	map("n", "<C-x>bb", bookmark.open, { desc = "Explore bookmarks" })
 	map("n", "<C-x>bl", bookmark.list, { desc = "List bookmarks" })
-	map("n", "<C-x>ba", bookmark.add, { desc = "Add buffer file to bookmarks" })
-	map("n", "<C-x>bA", function()
-		local buf = buffer.current()
-		local file = buffer.get_name(buf)
-		if fs.is_file(file) then
-			vim.cmd(':! bookmark --add "%:p:h"')
-		end
-	end, { desc = "Add buffer file to bookmarks" })
+	map("n", "<C-x>ba", ":BookmarkAddBuffer 0<CR>", { desc = "Add buffer file to bookmarks" })
+	map("n", "<C-x>bA", ":BookmarkAddBufferDir 0<CR>", { desc = "Add buffer directory to bookmarks" })
 end
 
 function bookmark.setup()
 	bookmark.setup_commands()
 	bookmark.setup_keymaps()
 end
-
-bookmark.setup()
 
 return lib

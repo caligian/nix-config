@@ -1,6 +1,7 @@
 require("lib.autocmd")
 require("lib.command")
 require("lib.picker")
+require("lib.buffer")
 
 local getbufnr = vim.fn.bufnr
 local lib = package.user.lib
@@ -14,6 +15,7 @@ local project = {}
 local list = lib.list
 local dict = lib.dict
 local buffer = lib.buffer
+local bookmark = lib.bookmark
 
 local function get_check_depth()
 	return package.user.config.workspace.check_depth
@@ -104,37 +106,52 @@ function project.find_deprecated(path, opts)
 	return dir
 end
 
+---@class project.find.opts
+---@field default? fun(): str
+
+---@param path int|str
+---@param opts? project.find.opts
+---@return str?
 function project.find(path, opts)
-	path = path or 0
-	path = is.number(path) and buffer.get_name(path) or path
 	opts = opts or {}
 
-	if not fs.is_file(path) then
-		if opts.default then
-			return opts.default()
-		else
+	---@return str?
+	local mkdefault = function()
+		local default = opts.default
+		if default then
+			return default()
+		end
+		return os.getenv("HOME")
+	end
+
+	---@param usepath int|str
+	---@return str?
+	local function get_root(usepath)
+		return vim.fs.root(usepath, function(_, fullpath)
+			if fullpath:match("%.PROJECT$") then
+				return true
+			elseif not string.match(fullpath, os.getenv("HOME")) then
+				return false
+			end
+
+			return (is.file(paste0(fullpath, "/.PROJECT")))
+		end)
+	end
+
+	path = path or 0
+	if is.int(path) then
+		path = tonumber(path)
+		if not buffer.exists(path) then
 			return
+		else
+			path = buffer.get_name(path)
 		end
 	end
 
-  local proj = vim.fs.root(path, { { ".PROJECT" } })
-  if not proj then
-    return opts.default and opts.default(path)
-  else
-    return proj
-  end
-end
+	local proj = get_root(path)
+	local res = proj or mkdefault()
 
----@param buf? integer
----@param opts? project.find.opts
----@return string?
-function project.buf_find(buf, opts)
-	buf = buf or getbufnr()
-	if getbufnr(buf) == -1 then
-		return opts and opts.default and opts.default(buf)
-	else
-		return project.find(getbufname(buf), opts)
-	end
+	return res
 end
 
 ---@param dir string
@@ -234,7 +251,7 @@ function project.refresh(opts)
 
 	for buf, status in pairs(buffers) do
 		if not status.ok then
-			local proj = project.buf_find(buf, {
+			local proj = project.find(buf, {
 				check_depth = check_depth,
 				default = default,
 			})
@@ -275,7 +292,7 @@ project.command = setmetatable({}, {
 local cmds = project.command
 
 function cmds.buf_browse1(buf, _)
-	local proj = project.buf_find(buf, { check_depth = get_check_depth() })
+	local proj = project.find(buf, { check_depth = get_check_depth() })
 	if proj then
 		cmds.browse(proj)
 	end
@@ -320,6 +337,9 @@ function project.setup_commands()
 		end
 
 		project.add(args)
+		if lib.bookmark and not package.user.state.bookmarks[args] then
+      vim.cmd.BookmarkAddFile(args)
+		end
 	end, {
 		desc = "Mark directory as project",
 		complete = "dir",
@@ -380,21 +400,21 @@ end
 
 function project.setup_autocmds()
 	autocmd("BufEnter", function(buf, _)
-		local proj = project.buf_find(buf, {
+		local proj = project.find(buf, {
 			default = function(_)
 				local bufname = lib.buffer.get_name(buf)
 				if fs.is_file(bufname) then
 					return fs.dirname(bufname)
 				end
 
-        local dir_history = package.user.state.dir_history
-        local len = #dir_history
+				local dir_history = package.user.state.dir_history
+				local len = #dir_history
 
-        if len > 0 then
-          return dir_history[len]
-        else
-          return vim.env.HOME
-        end
+				if len > 0 then
+					return dir_history[len]
+				else
+					return vim.env.HOME
+				end
 			end,
 		})
 
@@ -456,13 +476,14 @@ function project.add(path)
 		errorf("%s is not a project directory", path)
 	else
 		path = fs.abspath(path)
-		path = path:gsub("/%.$", "")
+		if not string.match(path, os.getenv("HOME")) then
+			errorf("Project directory %s is not in $HOME", path)
+		else
+			path = path:gsub("/%.$", "")
+		end
 	end
-
 	state[path] = state[path] or {}
 end
 
-project.bfind = project.buf_find
 package.user.lib.project = project
-
 return lib

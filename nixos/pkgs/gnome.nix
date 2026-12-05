@@ -3,6 +3,7 @@
   gnome-tweaks
   gnome-monitor-config
   vicinae
+  mutter
 ])
 ++ (with pkgs.gnomeExtensions; [
   appindicator

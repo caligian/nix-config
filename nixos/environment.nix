@@ -22,8 +22,10 @@ let
     PERLTIDY = path.file.perltidyrc;
     PYTHONIOENCODING = "utf-8";
     R_LINTR_LINTER_FILE = "${path.dir.root}/lintr";
-    DXVK_CONFIG = "dxgi.maxFramerate=59; d3d9.maxFrameRate=59";
+    # DXVK_CONFIG = "dxgi.maxFramerate=59; d3d9.maxFrameRate=59";
     R_LIBS_USER = "${path.dir.home}/R/library";
+    R_USER_CACHE_DIR = "${path.dir.home}/.cache/R";
+    LOCALE_ARCHIVE = "/run/current-system/sw/lib/locale/locale-archive";
   };
   importPkgs =
     names:
@@ -131,6 +133,7 @@ in
         BROWSER = "chromium";
         TERMINAL = "foot";
         NIXPKGS_ALLOW_UNFREE = "1";
+        WINE_CPU_TOPOLOGY = "4:1,2,3,4";
       }
       // myEnv;
     systemPackages =

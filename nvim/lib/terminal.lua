@@ -353,7 +353,7 @@ function terminal:open()
 		local buf = vim.fn.bufnr()
 		local filename = buffer.filename(buf)
 		local dir = path.dirname(filename)
-		local proj = project.buf_find(buf)
+		local proj = project.find(buf)
 		cmd = cmd({ buf = buf, project = proj, file = filename, dir = dir })
 	end
 
@@ -466,7 +466,7 @@ function terminal:cd_buffer_workspace(bufnr)
 	if not self:is_running() then
 		return false
 	else
-		local proj = project.buf_find(bufnr)
+		local proj = project.find(bufnr)
 		if not proj then
 			return false
 		end

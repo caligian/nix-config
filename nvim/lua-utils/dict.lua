@@ -36,8 +36,8 @@ end
 is.KeyError = is.KeyError
 
 --- Dictionary utilities
-local dict = {}
-lib.dict = dict
+lib.dict = {}
+local dict = lib.dict
 
 function dict.copy(x, deep)
 	return copy(x, deep)
@@ -739,4 +739,4 @@ function dict.foreach(x, opts)
 	return res
 end
 
-return dict
+return lib

@@ -1,13 +1,15 @@
 if vim.g.loaded_lua_utils then
-  return
+  return package.user.lib
 else
   vim.g.loaded_lua_utils = true
 end
 
-require 'lua-utils.type'
-require 'lua-utils.list'
-require 'lua-utils.dict'
-require 'lua-utils.fs'
-require 'lua-utils.set'
-require 'lua-utils.string'
-require 'lua-utils.template'
+lib = require 'lua-utils.type'
+lib = require 'lua-utils.list'
+lib = require 'lua-utils.dict'
+lib = require 'lua-utils.fs'
+lib = require 'lua-utils.set'
+lib = require 'lua-utils.string'
+lib = require 'lua-utils.template'
+
+return lib

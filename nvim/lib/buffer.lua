@@ -3,7 +3,6 @@ require("lib.definitions")
 local lib = package.user.lib
 local dict = lib.dict
 local fs = lib.fs
-local buffer = {}
 local curbuf = vim.fn.bufnr
 local workspaces = package.user.state.workspace
 local telescope = require("telescope")
@@ -16,6 +15,9 @@ local list = lib.list
 local function make_telescope_opts(overrides)
 	return dict.merge(copy(overrides), telescope_config)
 end
+
+local buffer = {}
+lib.buffer = buffer
 
 ---Get current buffer
 ---@return number
@@ -1071,5 +1073,4 @@ buffer.workspace = buffer.get_root_dir
 buffer.get_workspace = buffer.get_root_dir
 buffer.get_line_count = vim.api.nvim_buf_line_count
 
-package.user.lib.buffer = buffer
 return lib

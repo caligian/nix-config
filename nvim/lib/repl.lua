@@ -72,7 +72,7 @@ function repl.new(bufnr)
 		return
 	end
 
-	local proj = project.buf_find(bufnr, config.root)
+	local proj = project.find(bufnr, config.root)
 	proj = proj or buffer.get_dirname(bufnr)
 
 	if not fs.is_dir(proj) then
@@ -96,7 +96,7 @@ end
 function repl.get(bufnr)
 	bufnr = shell.getbufnr(bufnr)
 	local root = repl.get_config(bufnr, "root")
-	local proj = project.buf_find(bufnr, root)
+	local proj = project.find(bufnr, root)
 	local ft = buffer.filetype(bufnr)
 
 	if proj and ft then

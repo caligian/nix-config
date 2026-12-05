@@ -44,6 +44,7 @@ let
       "network"
       "video"
       "sudo"
+      "i2c"
     ];
     packages = with pkgs; [ tree ];
   };
@@ -61,6 +62,7 @@ in
   # Locale stuff
   i18n = {
     defaultLocale = "en_US.UTF-8";
+    supportedLocales = [ "en_US.UTF-8/UTF-8" ];
     inputMethod = {
       enable = false;
       type = "null";

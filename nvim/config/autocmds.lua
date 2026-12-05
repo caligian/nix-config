@@ -79,8 +79,11 @@ map("BufEnter", function(buf, _)
 	if ok then
 		buffer.set_name(buf, curdir)
 	else
-		buffer.set_name(buf, vim.fn.getcwd())
+    curdir = vim.fn.getcwd()
+		buffer.set_name(buf, curdir)
 	end
+
+  vim.cmd.lcd(curdir)
 	vim.bo[buf].buflisted = true
 end, {
 	pattern = "*",

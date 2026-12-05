@@ -105,6 +105,8 @@ map("n", "<leader>lr", ":Telescope lsp_references<CR>", { desc = "LSP references
 map("n", "<leader>lR", ":lsp restart<CR>", { desc = "(re)Start LSP" })
 map("n", "<leader>lq", ":lsp disable<CR>", { desc = "Stop LSP" })
 map("n", "<leader>ll", ":lsp enable<CR>", { desc = "Start LSP" })
+map("n", "<leader>ls", ":Telescope lsp_document_symbols<CR>", { desc = "Buffer symbols" })
+map("n", "<leader>lS", ":Telescope lsp_dynamic_workspace_symbols<CR>", { desc = "Workspace symbols" })
 
 --- File operations
 map("n", "<leader>fs", ":w! %<CR>", { desc = "Save file" })
@@ -205,13 +207,6 @@ end
 
 --- Buffer directory specific mappings
 map("n", "<leader>>", buffer.fd, { desc = "Find files in buffer directory" })
-map("n", "<C-x>dp", function()
-	lib.select("cd directory", dict.keys(package.user.state.dir_history), function(entry)
-		if entry[1] and entry[1].value then
-			vim.cmd.cd(entry[1].value)
-		end
-	end, {})
-end, { desc = "cd previously visited directory" })
 map("n", "<C-x>d/", buffer.live_grep_d, { desc = "Live grep in buffer directory" })
 map("n", "<C-x>dd", buffer.find_files_d, { desc = "Find files in buffer directory" })
 map("n", "<C-x>db", function()

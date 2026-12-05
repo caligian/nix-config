@@ -1,8 +1,16 @@
-require("lua-utils")
+require('lua-utils')
 
 if vim.g.loaded_nvim_utils_definitions then
-	return
+	return package.user.lib
+else
+  vim.g.loaded_nvim_utils_definitions = true
 end
+
+
+lib.defguard('buffer', function (value)
+  value = value == 0 and vim.fn.bufnr() or value
+  return is.int(value) and vim.fn.bufnr(tonumber(value)) == 1
+end, { expected = 'buffer'})
 
 package.user.state.bookmarks = {}
 package.user.state.dir_history = {}
@@ -80,7 +88,7 @@ for key, value in pairs(package.user.config.buf_opts or {}) do
 end
 
 if vim.g.neovide then
-	vim.o.guifont = "Hack Nerd Font Mono:h13"
+	vim.o.guifont = "Hack Nerd Font Mono:h11"
 	vim.o.linespace = 2
 	vim.g.neovide_scale_factor = 1.0
 	vim.g.neovide_padding_top = 0
@@ -98,6 +106,4 @@ if vim.g.neovide then
 	vim.g.neovide_cursor_vfx_opacity = 100.0
 end
 
-vim.g.loaded_nvim_utils_definitions = true
-
-return package.user
+return package.user.lib
