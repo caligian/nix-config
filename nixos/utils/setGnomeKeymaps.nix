@@ -4,11 +4,6 @@
   ...
 }:
 let
-  adminDir = {
-    bin = "/etc/nixos/bin";
-    foot = "/etc/nixos/foot";
-    sway = "/etc/nixos/sway";
-  };
   setGnomeKeymaps =
     specs:
     let
@@ -43,59 +38,6 @@ let
         builtins.length specs
       );
     };
-  myGnomeKeymaps = [
-    {
-      keys = "<Super>slash";
-      run = "guake";
-      name = "guake";
-    }
-    {
-      keys = "<Super>Return";
-      run = "foot -c ${adminDir.foot}/config.ini";
-      name = "terminal";
-    }
-    {
-      keys = "<Super>b";
-      run = "firefox --new-window";
-      name = "firefox";
-    }
-    {
-      keys = "<Control><Super>Return";
-      run = "nautilus";
-      name = "File manager";
-    }
-    {
-      keys = "<Super>c";
-      run = "chromium";
-      name = "chromium";
-    }
-    {
-      keys = "<Control><Super>l";
-      run = "libreoffice";
-      name = "libreoffice";
-    }
-    {
-      keys = "<Shift><Super>Return";
-      run = "neovide";
-      name = "neovide";
-    }
-    {
-      keys = "<Super>space";
-      run = "vicinae toggle";
-      name = "launcher";
-    }
-    {
-      keys = "Pause";
-      run = "${adminDir.bin}/scroll-lock-led";
-      name = "turn on keyboard LED by scroll-lock";
-    }
-  ];
-  mapper =
-    dconfSettings: maps:
-    let
-      withDefaults = setGnomeKeymaps (myGnomeKeymaps ++ maps);
-      withMaps = dconfSettings // withDefaults;
-    in
-    withMaps;
 in
-mapper
+  setGnomeKeymaps
+

@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+target="$1"
+[[ -z $target ]] && echo "No exe path provided" && exit 1
+
+target="$(realpath "$target")"
+target_dir="$(dirname "$target")"
+
+pushd .
+cd "$target_dir"
+
+wineserver -k || true
+
+MONITOR="eDP-1"
+NATIVE="1920x1080@60.000"
+REQUIRED="1280x720@60.000" # eDP-1
+
+restore() {
+  gdctl set --logical-monitor --primary --monitor "$MONITOR" --mode "$NATIVE" || true
+}
+
+trap restore EXIT INT TERM
+gdctl set --logical-monitor --primary --monitor "$MONITOR" --mode "$REQUIRED"
+play-retro WINE64="$(command -v wine)" wine "$target"
+wineserver -k  || true
+popd -1

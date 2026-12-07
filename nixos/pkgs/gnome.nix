@@ -4,6 +4,7 @@
   gnome-monitor-config
   vicinae
   mutter
+  papirus-icon-theme
 ])
 ++ (with pkgs.gnomeExtensions; [
   appindicator

@@ -1,14 +1,6 @@
 {
-  pkgs,
-  lib,
-  config,
   ...
 }:
-let
-  xfce4Session = pkgs.xfce4-session.overrideAttrs (_: {
-    passthru.providedSessions = [ "xfce" ];
-  });
-in
 {
   services = {
     geoclue2.enable = false;
@@ -18,17 +10,8 @@ in
         layout = "us";
         options = "caps:escape";
       };
-      desktopManager = {
-        cinnamon.enable = false;
-        xfce.enable = false;
-      };
-      displaymanager = {
-        lightdm.enable = false;
-      };
-      displayManager.videoDrivers = [ "amdgpu" ];
-      deviceSection = ''
-        Option "VariableRefresh" "false"
-      '';
+      windowManager.openbox.enable = false;
+      desktopManager.lxqt.enable = false;
     };
     gnome = {
       gnome-keyring.enable = true;
@@ -38,20 +21,10 @@ in
       gdm = {
         enable = true;
       };
-      sddm = {
-        enable = false;
-        wayland.enable = false;
-      };
-      # defaultSession = "sway";
-      # sessionPackages = lib.mkForce [
-      #   xfce4Session
-      #   pkgs.sway
-      #   pkgs.gnome
-      # ];
     };
     desktopManager = {
       gnome.enable = true;
-      budgie.enable = false;
+      gnome.flashback.enableMetacity = true;
     };
     pipewire = {
       enable = true;

@@ -7,7 +7,7 @@
   vlc
   eog
   foliate
-  libreoffice-still
+  libreoffice-stable
   gedit
   nmgui
   neovide
@@ -17,4 +17,7 @@
   pavucontrol
   blueman
   ungoogled-chromium
+  tint2
+  terminator
+  xfwm4
 ])

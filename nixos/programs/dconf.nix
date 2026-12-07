@@ -2,7 +2,7 @@
   lib,
   pkgs,
   ...
-}:
+}@rest:
 let
   gvariant = lib.gvariant;
   gTypes = {
@@ -10,41 +10,8 @@ let
     mkInt32 = gvariant.mkInt32;
     string = gvariant.type.string;
   };
-  setGnomeKeymaps =
-    specs:
-    let
-      isScriptPath =
-        p:
-        let
-          s = toString p;
-        in
-        lib.hasPrefix "/" s && builtins.pathExists s;
-      mkPath = i: "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom${toString i}/";
-      mkEntry =
-        i: spec:
-        let
-          cmd =
-            if isScriptPath spec.run then
-              toString (pkgs.writeShellScript "gnome-kb-${toString i}" (builtins.readFile spec.run))
-            else
-              spec.run;
-        in
-        {
-          name = "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom${toString i}";
-          value = {
-            inherit (spec) name;
-            binding = spec.keys;
-            command = cmd;
-          };
-        };
-    in
-    builtins.listToAttrs (lib.imap0 mkEntry specs)
-    // {
-      "org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = builtins.genList mkPath (
-        builtins.length specs
-      );
-    };
-  myGnomeKeymaps = setGnomeKeymaps [
+  utils = import "/etc/nixos/utils.nix" (rest // { inherit lib pkgs; });
+  myGnomeKeymaps = utils.setGnomeKeymaps [
     {
       keys = "<Super>slash";
       run = "guake";
@@ -52,8 +19,8 @@ let
     }
     {
       keys = "<Super>Return";
-      run = "foot -c /home/Kerambit/.user/foot/config.ini";
-      name = "terminal";
+      run = "kgx";
+      name = "Launch terminal";
     }
     {
       keys = "<Super>b";
@@ -110,7 +77,11 @@ in
 {
   dconf.profiles.user.databases = [
     {
+      lockAll = true;
       settings = {
+        "org/gnome/desktop/interface" = {
+          icon-theme = "Papirus";
+        };
         "org/gnome/desktop/wm/keybindings" = {
           switch-input-source = gTypes.mkEmptyArray gTypes.string;
           switch-input-source-backward = gTypes.mkEmptyArray gTypes.string;

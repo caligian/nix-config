@@ -76,4 +76,5 @@
   exfatprogs
   ddcutil
   ddcui
+  feh
 ])
