@@ -117,6 +117,15 @@ let
     );
 in
 {
+  keys = builtins.attrNames;
+  values = builtins.attrValues;
+  get = builtins.getAttr;
+  has = builtins.hasAttr;
+  at = builtins.elemAt;
+  slurp = builtins.readFile;
+  reduce = builtins.foldl';
+  amap = builtins.mapAttrs;
+
   inherit mkGnomeKeymap mkGnomeKeymaps;
   inherit gsub;
   inherit mkScriptOverlay mkScriptOverlays;
