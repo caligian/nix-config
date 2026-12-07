@@ -4,75 +4,63 @@
   ...
 }@rest:
 let
+  utils = import "/etc/nixos/utils.nix" (rest // { inherit lib pkgs; });
   gvariant = lib.gvariant;
   gTypes = {
     mkEmptyArray = gvariant.mkEmptyArray;
     mkInt32 = gvariant.mkInt32;
     string = gvariant.type.string;
   };
-  utils = import "/etc/nixos/utils.nix" (rest // { inherit lib pkgs; });
-  myGnomeKeymaps = utils.setGnomeKeymaps [
-    {
-      keys = "<Super>slash";
-      run = "guake";
-      name = "guake";
-    }
-    {
-      keys = "<Super>Return";
-      run = "kgx";
-      name = "Launch terminal";
-    }
-    {
-      keys = "<Super>b";
-      run = "firefox --new-window";
-      name = "firefox";
-    }
-    {
-      keys = "<Control><Super>Return";
-      run = "nautilus";
-      name = "File manager";
-    }
-    {
-      keys = "<Super>c";
-      run = "chromium";
-      name = "chromium";
-    }
-    {
-      keys = "<Control><Super>l";
-      run = "libreoffice";
-      name = "libreoffice";
-    }
-    {
-      keys = "<Shift><Super>Return";
-      run = "neovide";
-      name = "neovide";
-    }
-    {
-      keys = "<Super>space";
-      run = "vicinae toggle";
-      name = "launcher";
-    }
-    {
-      keys = "<Super>minus";
-      run = "ddcutil setvcp 10 - 10";
-      name = "Decrease brightness";
-    }
-    {
-      keys = "<Super>equal";
-      run = "ddcutil setvcp 10 + 10";
-      name = "Increase brightness";
-    }
-    {
-      keys = "Pause";
-      run = "/home/Kerambit/.user/bin/scroll-lock-led";
-      name = "Turn on keyboard LED";
-    }
-    {
-      keys = "<Super>d";
-      run = "gnome-control-center display";
-      name = "Launch display settings";
-    }
-  ];
+  myGnomeKeymaps = utils.mkGnomeKeymaps {
+    "guake" = [
+      "<Super>slash"
+      "guake"
+    ];
+    "Launch terminal" = [
+      "<Super>Return"
+      "kgx"
+    ];
+    "firefox" = [
+      "<Super>b"
+      "firefox --new-window"
+    ];
+    "File manager" = [
+      "<Control><Super>Return"
+      "nautilus"
+    ];
+    "chromium" = [
+      "<Super>c"
+      "chromium"
+    ];
+    "libreoffice" = [
+      "<Control><Super>l"
+      "libreoffice"
+    ];
+    "neovide" = [
+      "<Shift><Super>Return"
+      "neovide"
+    ];
+    "launcher" = [
+      "<Super>space"
+      "vicinae toggle"
+    ];
+    "Decrease brightness" = [
+      "<Super>minus"
+      "ddcutil setvcp 10 - 10"
+    ];
+    "Increase brightness" = [
+      "<Super>equal"
+      "ddcutil setvcp 10 + 10"
+    ];
+    "Turn on keyboard LED" = [
+      "Pause"
+      "/home/Kerambit/.user/bin/scroll-lock-led"
+    ];
+    "Launch display settings" = [
+      "<Super>d"
+      "gnome-control-center display"
+    ];
+  };
 in
 {
   dconf.profiles.user.databases = [

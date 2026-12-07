@@ -18,7 +18,7 @@ in
       allowUnfree = true;
     };
     overlays = [
-      (mkScriptOverlay "python3" "pysubstitute" "substitute.py")
+      (mkScriptOverlay "pysubstitute" "python3" "substitute.py")
     ];
   };
 }
