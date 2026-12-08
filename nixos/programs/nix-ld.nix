@@ -1,0 +1,57 @@
+{
+  pkgs,
+  ...
+}:
+{
+  enable = true;
+  libraries = with pkgs; [
+    libxcb
+    zlib
+    stdenv.cc.cc
+    zstd
+    glib
+    glibc
+    libgcc
+    util-linux
+    openssl
+    curl
+    libssh
+    libxml2
+    expat
+    gtk3
+    gtk4
+    cairo
+    pango
+    atk
+    gdk-pixbuf
+    libGL
+    libva
+    vulkan-loader
+    libgbm
+    libdrm
+    wayland
+    pipewire
+    alsa-lib
+    libpulseaudio
+    fontconfig
+    freetype
+    icu
+    coreutils
+    pciutils
+    sysfsutils
+    libX11
+    libXcomposite
+    libXdamage
+    libXext
+    libXfixes
+    libXrandr
+    libXrender
+    libXtst
+    libXi
+    libxshmfence
+    libxkbcommon
+    pipewire
+    alsa-lib
+    libpulseaudio
+  ];
+}

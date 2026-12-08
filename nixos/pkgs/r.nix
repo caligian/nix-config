@@ -1,6 +1,9 @@
 { pkgs, ... }:
 let
   rPkgs = with pkgs.rPackages; [
+    gmailr
+    leaflet
+    keys
     googlesheets4
     rvest
     shinyjs
@@ -37,18 +40,7 @@ let
     targets
     readxl
   ];
-  r = (
-    pkgs.rWrapper.override {
-      packages = rPkgs;
-    }
-  );
-  # rStudio = (
-  #   pkgs.rstudioWrapper.override {
-  #     packages = rPkgs;
-  #   }
-  # );
 in
-[
-  r
-  # rStudio
-]
+pkgs.rWrapper.override {
+  packages = rPkgs;
+}

@@ -23,7 +23,6 @@ let
         user
         ;
     };
-  admin = importModule "admin";
   qt = importModule "qt";
   nixpkgs = importModule "nixpkgs";
   services = importModule "services";

@@ -3,36 +3,31 @@
   pkgs,
   lib,
   ...
-}:
+}@rest:
 let
-  luajitPackages = pkgs.luajitPackages;
-  buildLuarock = luajitPackages.buildLuarocksPackage;
-  patchedLuasystem = luajitPackages.luasystem.overrideAttrs (old: {
-    preConfigure = (old.preConfigure or "") + ''
-      export RT_DIR=${pkgs.glibc.out}
-    '';
-  });
-  rPkgs = builtins.elemAt (import "/etc/nixos/pkgs/r.nix" { inherit pkgs; }) 0;
-  r-nvim = pkgs.stdenv.mkDerivation {
-    pname = "R-nvim";
+  utils = import /etc/nixos/utils.nix { inherit pkgs lib; };
+  rPkgs = import /etc/nixos/pkgs/r.nix (rest // { inherit pkgs lib; });
+  rnvim = utils.mkDerivation "R-nvim" {
+    owner = "R-nvim";
+    repo = "R.nvim";
+    commit = "c56ebe0f8445e251673981c40ac2d74659ecd6ed";
+    hash = "sha256-RWEDjiHOGYULfTvfz8cSdFQREW23xtan9nKfGXD4bJk=";
+    submodules = true;
     version = "v1.0.0-test-2";
-    src = pkgs.fetchFromGitHub {
-      owner = "R-nvim";
-      repo = "R.nvim";
-      rev = "c56ebe0f8445e251673981c40ac2d74659ecd6ed";
-      hash = "sha256-RWEDjiHOGYULfTvfz8cSdFQREW23xtan9nKfGXD4bJk=";
-      fetchSubmodules = true;
-    };
-    nativeBuildInputs = with pkgs; [
+    requires = with pkgs; [
       rPkgs
       gnumake
       gcc
       tree-sitter
       python313
     ];
-    buildInputs = [ rPkgs ];
-    dontBuild = true;
-    patchPhase = ''
+    deps = [ rPkgs ];
+    build = false;
+    description = "R plugin for Neovim with pre-built nvimcom and rout parser";
+    homepage = "https://github.com/R-nvim/R.nvim";
+    license = lib.licenses.gpl3Plus;
+    platforms = lib.platforms.unix;
+    patch = ''
       runHook prePatch
       python3 - <<'EOF'
       from pathlib import Path
@@ -49,7 +44,7 @@ let
       print("SUCCESS: Removed lines 374-392 (rnvimserver make block) from lua/r/server.lua")
       EOF
     '';
-    installPhase = ''
+    install = ''
       set -euo pipefail
 
       runHook preInstall
@@ -72,47 +67,39 @@ let
 
       runHook postInstall
     '';
-    meta = {
-      description = "R plugin for Neovim with pre-built nvimcom and rout parser";
-      homepage = "https://github.com/R-nvim/R.nvim";
-      license = lib.licenses.gpl3Plus;
-      platforms = lib.platforms.unix;
-    };
   };
   myRocks = {
-    lpath = buildLuarock rec {
-      pname = "lpath";
+    luasystem = utils.packages.override.luajit "luasystem" (old: {
+      preConfigure = (old.preConfigure or "") + ''
+        export RT_DIR=${pkgs.glibc.out}
+      '';
+    });
+    lpath = utils.mkLuarock "lpath" {
       version = "0.4.0-1";
-      src = pkgs.fetchFromGitHub {
-        owner = "starwing";
-        repo = "lpath";
-        rev = "cdc573e8bf3fabe67e67a41651de1b2da93f306c";
-        hash = "sha256-d1xV0j2vcyyC3+xfp2RWsJs4ChDmAX6feBbY8KdFjYU=";
+      owner = "starwing";
+      repo = "lpath";
+      commit = "cdc573e8bf3fabe67e67a41651de1b2da93f306c";
+      hash = "sha256-d1xV0j2vcyyC3+xfp2RWsJs4ChDmAX6feBbY8KdFjYU=";
+      rockspec = {
+        url = "mirror://luarocks/lpath-0.4.0-1.rockspec";
+        hash = "sha256-6lMblY3GkvUE27T8Mx6chWGg5A5c5nq5RfbNZET6Dss=";
       };
-      knownRockspec =
-        (pkgs.fetchurl {
-          url = "mirror://luarocks/${pname}-${version}.rockspec";
-          sha256 = "sha256-6lMblY3GkvUE27T8Mx6chWGg5A5c5nq5RfbNZET6Dss=";
-        }).outPath;
     };
-    inspect = pkgs.luajitPackages.buildLuaPackage {
-      pname = "inspect";
+    inspect = utils.mkLuarock "inspect" {
       version = "a8ca312";
-      src = pkgs.fetchFromGitHub {
-        owner = "kikito";
-        repo = "inspect.lua";
-        rev = "a8ca3120dfec48801036eaeff9335ab7a096dd24";
-        hash = "sha256-2+voC5OcNuuaSZu0KNK64vtHHxDWr1slejF0ToVeDCI=";
-      };
-      dontBuild = true;
-      installPhase = ''
+      owner = "kikito";
+      repo = "inspect.lua";
+      commit = "a8ca3120dfec48801036eaeff9335ab7a096dd24";
+      hash = "sha256-2+voC5OcNuuaSZu0KNK64vtHHxDWr1slejF0ToVeDCI=";
+      build = false;
+      install = ''
         mkdir -p $out/share/lua/5.1
         cp inspect.lua $out/share/lua/5.1/
       '';
     };
   };
   luaPkgs =
-    (with pkgs.luajitPackages; [
+    (with utils.packages.luajit; [
       busted
       ldoc
       cjson
@@ -128,12 +115,12 @@ let
       luaposix
     ])
     ++ [
-      patchedLuasystem
+      myRocks.luasystem
       myRocks.inspect
       myRocks.lpath
     ];
   nvimPlugins = (
-    (with pkgs.vimPlugins; [
+    (with utils.packages.vim; [
       conform-nvim
       lazy-nvim
       vim-fugitive
@@ -194,7 +181,7 @@ let
       base16-vim
       lsp-format-nvim
     ])
-    ++ [ r-nvim ]
+    ++ [ rnvim ]
   );
   nvimDir = path.dir.nvim;
   initVimFile = "${nvimDir}/configuration.vim";
@@ -281,8 +268,8 @@ let
       end
 
       --- nvimcom workaround
-      vim.opt.runtimepath:append("${r-nvim}/share/nvim/site/pack/r-nvim/start/R.nvim")
-      vim.env.R_LIBS_SITE = "${r-nvim}/r-library"
+      vim.opt.runtimepath:append("${rnvim}/share/nvim/site/pack/r-nvim/start/R.nvim")
+      vim.env.R_LIBS_SITE = "${rnvim}/r-library"
     '';
   };
 in

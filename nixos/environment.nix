@@ -15,18 +15,7 @@ let
       ;
   };
   path = admin.path;
-  myEnv = admin.env // {
-    PERL5LIB = "${path.dir.lib}/perl";
-    PYTHONPATH = "${path.dir.lib}/python/common_utils/src";
-    PERLCRITICRC = path.file.perlcriticrc;
-    PERLTIDY = path.file.perltidyrc;
-    PYTHONIOENCODING = "utf-8";
-    R_LINTR_LINTER_FILE = "${path.dir.root}/lintr";
-    DXVK_CONFIG = "dxgi.maxFramerate=59; d3d9.maxFrameRate=59";
-    R_LIBS_USER = "${path.dir.home}/R/library";
-    R_USER_CACHE_DIR = "${path.dir.home}/.cache/R";
-    LOCALE_ARCHIVE = "/run/current-system/sw/lib/locale/locale-archive";
-  };
+  myEnv = admin.env;
   importPkgs =
     names:
     let
@@ -55,7 +44,6 @@ let
       "neovim012"
       "ide"
       "clipboard"
-      "sway"
       "screenshot"
       "lutris"
       "linux"
@@ -100,8 +88,8 @@ in
 {
   environment = {
     etc = {
-      "xdg/openbox/rc.xml".source = "/etc/nixos/include/openbox-rc.xml";
-      "xdg/openbox/autostart".source = "/etc/nixos/include/openbox-autostart.sh";
+      "xdg/openbox/rc.xml".source = /etc/nixos/include/openbox-rc.xml;
+      "xdg/openbox/autostart".source = /etc/nixos/include/openbox-autostart.sh;
       # "xdg/autostart/vicinae.desktop".text = ''
       #   [Desktop Entry]
       #   Type=Application

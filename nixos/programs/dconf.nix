@@ -4,7 +4,7 @@
   ...
 }@rest:
 let
-  utils = import "/etc/nixos/utils.nix" (rest // { inherit lib pkgs; });
+  utils = import /etc/nixos/utils.nix (rest // { inherit lib pkgs; });
   gvariant = lib.gvariant;
   gTypes = {
     mkEmptyArray = gvariant.mkEmptyArray;
@@ -63,7 +63,7 @@ let
   };
 in
 {
-  dconf.profiles.user.databases = [
+  profiles.user.databases = [
     {
       lockAll = true;
       settings = {
@@ -95,4 +95,5 @@ in
       // myGnomeKeymaps;
     }
   ];
+
 }
