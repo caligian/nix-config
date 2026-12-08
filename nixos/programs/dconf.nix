@@ -1,10 +1,9 @@
 {
+  utils,
   lib,
-  pkgs,
   ...
-}@rest:
+}:
 let
-  utils = import /etc/nixos/utils.nix (rest // { inherit lib pkgs; });
   gvariant = lib.gvariant;
   gTypes = {
     mkEmptyArray = gvariant.mkEmptyArray;

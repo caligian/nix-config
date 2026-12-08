@@ -1,208 +1,39 @@
 {
+  utils,
   path,
   pkgs,
   lib,
   ...
-}@rest:
+}:
 let
-  utils = import /etc/nixos/utils.nix { inherit pkgs lib; };
-  rPkgs = import /etc/nixos/pkgs/r.nix (rest // { inherit pkgs lib; });
-  rnvim = utils.mkDerivation "R-nvim" {
-    owner = "R-nvim";
-    repo = "R.nvim";
-    commit = "c56ebe0f8445e251673981c40ac2d74659ecd6ed";
-    hash = "sha256-RWEDjiHOGYULfTvfz8cSdFQREW23xtan9nKfGXD4bJk=";
-    submodules = true;
-    version = "v1.0.0-test-2";
-    requires = with pkgs; [
-      rPkgs
-      gnumake
-      gcc
-      tree-sitter
-      python313
-    ];
-    deps = [ rPkgs ];
-    build = false;
-    description = "R plugin for Neovim with pre-built nvimcom and rout parser";
-    homepage = "https://github.com/R-nvim/R.nvim";
-    license = lib.licenses.gpl3Plus;
-    platforms = lib.platforms.unix;
-    patch = ''
-      runHook prePatch
-      python3 - <<'EOF'
-      from pathlib import Path
-
-      path = Path("lua/r/server.lua")
-      lines = path.read_text().splitlines(keepends=True)
-
-      # Verify lines 374..392 (1-indexed) match the make block before deleting
-      target = "".join(lines[373:392])
-      assert 'vim.system(\n        { "make" }' in target, f"Unexpected target lines:\n{target}"
-
-      del lines[373:392]
-      path.write_text("".join(lines))
-      print("SUCCESS: Removed lines 374-392 (rnvimserver make block) from lua/r/server.lua")
-      EOF
-    '';
-    install = ''
-      set -euo pipefail
-
-      runHook preInstall
-      pluginDir="$out/share/nvim/site/pack/r-nvim/start/R.nvim"
-      mkdir -p "$pluginDir" "$out/r-library" "$out/parser" "$out/rnvimserver" "$NIX_BUILD_TOP/rtmp"
-
-      cp -r . "$pluginDir/"
-
-      TMPDIR="$NIX_BUILD_TOP/rtmp" \
-      R_LIBS_SITE="$out/r-library" \
-      R CMD INSTALL --library="$out/r-library" "$(pwd)/nvimcom"
-
-      if [ -x "$out/r-library/nvimcom/bin/rnvimserver" ]; then
-        ln -sf "$out/r-library/nvimcom/bin/rnvimserver" "$out/rnvimserver/rnvimserver"
-      fi
-
-      if [ -d tree-sitter-rout ]; then
-        tree-sitter build -o "$out/parser/rout.so" tree-sitter-rout
-      fi
-
-      runHook postInstall
-    '';
+  packages = import /etc/nixos/pkgs/neovim/packages.nix {
+    inherit pkgs lib;
+    mkDerivation = utils.mkDerivation;
+    rPkgs = import /etc/nixos/pkgs/r.nix { inherit pkgs; };
   };
-  myRocks = {
-    luasystem = utils.packages.override.luajit "luasystem" (old: {
-      preConfigure = (old.preConfigure or "") + ''
-        export RT_DIR=${pkgs.glibc.out}
-      '';
-    });
-    lpath = utils.mkLuarock "lpath" {
-      version = "0.4.0-1";
-      owner = "starwing";
-      repo = "lpath";
-      commit = "cdc573e8bf3fabe67e67a41651de1b2da93f306c";
-      hash = "sha256-d1xV0j2vcyyC3+xfp2RWsJs4ChDmAX6feBbY8KdFjYU=";
-      rockspec = {
-        url = "mirror://luarocks/lpath-0.4.0-1.rockspec";
-        hash = "sha256-6lMblY3GkvUE27T8Mx6chWGg5A5c5nq5RfbNZET6Dss=";
-      };
-    };
-    inspect = utils.mkLuarock "inspect" {
-      version = "a8ca312";
-      owner = "kikito";
-      repo = "inspect.lua";
-      commit = "a8ca3120dfec48801036eaeff9335ab7a096dd24";
-      hash = "sha256-2+voC5OcNuuaSZu0KNK64vtHHxDWr1slejF0ToVeDCI=";
-      build = false;
-      install = ''
-        mkdir -p $out/share/lua/5.1
-        cp inspect.lua $out/share/lua/5.1/
-      '';
-    };
+  rnvim = lib.last packages;
+  plugins = import /etc/nixos/pkgs/neovim/plugins.nix {
+    vimPlugins = utils.packages.vim;
   };
-  luaPkgs =
-    (with utils.packages.luajit; [
-      busted
-      ldoc
-      cjson
-      luacheck
-      luafilesystem
-      luautf8
-      luv
-      penlight
-      lpeg
-      lpeg_patterns
-      ansicolors
-      sqlite
-      luaposix
-    ])
-    ++ [
-      myRocks.luasystem
-      myRocks.inspect
-      myRocks.lpath
-    ];
-  nvimPlugins = (
-    (with utils.packages.vim; [
-      conform-nvim
-      lazy-nvim
-      vim-fugitive
-      blink-cmp
-      blink-ripgrep-nvim
-      luasnip
-      LuaSnip-snippets-nvim
-      nvim-surround
-      friendly-snippets
-      comment-nvim
-      blink-pairs
-      blink-indent
-      blink-cmp-spell
-      outline-nvim
-      lualine-nvim
-      blink-cmp-latex
-      blink-cmp-dictionary
-      gitsigns-nvim
-      gitignore-nvim
-      lazygit-nvim
-      neo-tree-nvim
-      nui-nvim
-      themery-nvim
-
-      telescope-nvim
-      telescope-project-nvim
-      telescope-frecency-nvim
-      telescope-fzf-native-nvim
-      telescope-file-browser-nvim
-
-      nvim-treesitter
-      nvim-treesitter-parsers.lua
-      nvim-treesitter-parsers.luadoc
-      nvim-treesitter-parsers.python
-      nvim-treesitter-parsers.perl
-      nvim-treesitter-parsers.bash
-      nvim-treesitter-parsers.r
-      nvim-treesitter-parsers.nix
-      nvim-treesitter-parsers.sql
-      nvim-treesitter-endwise
-      nvim-treesitter-textobjects
-
-      vim-suda
-      leap-nvim
-      vimtex
-      which-key-nvim
-      nvim-autopairs
-      nvim-lspconfig
-
-      neomodern-nvim
-      nightfox-nvim
-      tokyonight-nvim
-      catppuccin-nvim
-      nvim-lsp-file-operations
-      nvim-web-devicons
-      tagbar
-      undotree
-      base16-vim
-      lsp-format-nvim
-    ])
-    ++ [ rnvim ]
-  );
+  luarocks = import /etc/nixos/pkgs/neovim/luarocks.nix {
+    luajitPackages = utils.packages.luajit;
+    mkLuarock = utils.mkLuarock;
+    override = utils.packages.override;
+    inherit pkgs;
+  };
   nvimDir = path.dir.nvim;
   initVimFile = "${nvimDir}/configuration.vim";
   luaPath = "${nvimDir}/?.lua;${nvimDir}/?/?.lua;${nvimDir}/?/init.lua";
   mkNeovim = spec: pkgs.wrapNeovimUnstable pkgs.neovim-unwrapped spec;
-  join = builtins.concatStringsSep;
-  packagePaths = join ";" (map (p: "${p}/share/lua/5.1/?.lua;${p}/share/lua/5.1/?/init.lua") luaPkgs);
-  packageCPaths = join ";" (map (p: "${p}/lib/lua/5.1/?.so") luaPkgs);
+  packagePaths = utils.join ";" (
+    map (p: "${p}/share/lua/5.1/?.lua;${p}/share/lua/5.1/?/init.lua") luarocks
+  );
+  packageCPaths = utils.join ";" (map (p: "${p}/lib/lua/5.1/?.so") luarocks);
   myNeovim = mkNeovim {
     lua = pkgs.luajit;
-    plugins = nvimPlugins;
-    extraLuaPackages = ps: [ ];
-    extraPackages =
-      (with pkgs; [
-        gcc
-        gnumake
-        unzip
-        ripgrep
-        fdfind
-      ])
-      ++ luaPkgs;
+    plugins = plugins;
+    extraLuaPackages = ps: [];
+    extraPackages = packages ++ luarocks;
     luaRcContent = ''
       if not string.find(package.path, "${luaPath}", 1, true) then
         package.path = package.path .. ';' .. "${luaPath}"
@@ -268,29 +99,29 @@ let
       end
 
       --- nvimcom workaround
-      vim.opt.runtimepath:append("${rnvim}/share/nvim/site/pack/r-nvim/start/R.nvim")
+      vim.opt.runtimepath:append("${rnvim}/share/nvim/site/pack/rnvim/start/R.nvim")
       vim.env.R_LIBS_SITE = "${rnvim}/r-library"
     '';
   };
 in
-(with pkgs; [
-  nodejs_22
-  cargo
-  rustc
-  nil
-  nixd
-  lua-language-server
-  bash-language-server
-  texlab
-  perlnavigator
-  rPackages.languageserver
-  python313Packages.jedi-language-server
-  perlPackages.PerlTidy
-  stylua
-  black
-  isort
-  shellcheck
-  shfmt
-  air-formatter
-])
-++ [ myNeovim ]
+[
+  pkgs.nodejs_22
+  pkgs.cargo
+  pkgs.rustc
+  pkgs.nil
+  pkgs.nixd
+  pkgs.lua-language-server
+  pkgs.bash-language-server
+  pkgs.texlab
+  pkgs.perlnavigator
+  pkgs.rPackages.languageserver
+  pkgs.python313Packages.jedi-language-server
+  pkgs.perlPackages.PerlTidy
+  pkgs.stylua
+  pkgs.black
+  pkgs.isort
+  pkgs.shellcheck
+  pkgs.shfmt
+  pkgs.air-formatter
+  myNeovim
+]

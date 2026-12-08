@@ -182,6 +182,8 @@ R.snippets = {
     $3
   }
   ]],
+  ["@export"] = "#' @export",
+  ["@importFrom"] = "#' @importFrom ",
 }
 
 nvim.defsnippets({

@@ -2,139 +2,66 @@
   user,
   lib,
   pkgs,
-  config,
   ...
 }:
 let
-  admin = import /etc/nixos/admin.nix {
-    inherit
-      user
-      pkgs
-      lib
-      config
-      ;
-  };
+  utils = import /etc/nixos/utils.nix { inherit user pkgs lib; };
+  admin = utils.admin;
   path = admin.path;
   myEnv = admin.env;
-  importPkgs =
-    names:
-    let
-      allNames = if !builtins.isList names then [ names ] else names;
-      baseDir = "/etc/nixos/pkgs";
-      allPkgs = map (
-        name:
-        import "${baseDir}/${name}.nix" {
-          inherit
-            path
-            user
-            pkgs
-            lib
-            ;
-        }
-      ) allNames;
-    in
-    lib.flatten allPkgs;
-  defaultPkgs = (
-    importPkgs [
-      "tex"
-      "games"
-      "cli"
-      "tesseract"
-      "vim"
-      "neovim012"
-      "ide"
-      "clipboard"
-      "screenshot"
-      "lutris"
-      "linux"
-      "gui-apps"
-      "perl"
-      "python"
-      "r"
-      "nix"
-      "themes"
-      "qt"
-      "gnome"
-    ]
-    ++ [ pkgs.pysubstitute ]
+  importPackage =
+    name:
+    import /etc/nixos/pkgs/${name}.nix {
+      inherit
+        utils
+        path
+        pkgs
+        lib
+        ;
+      env = admin.env;
+    };
+  packages =
+    (lib.flatten (
+      map importPackage [
+        "tex"
+        "games"
+        "cli"
+        "tesseract"
+        "vim"
+        "neovim012"
+        "ide"
+        "clipboard"
+        "screenshot"
+        "lutris"
+        "linux"
+        "gui-apps"
+        "perl"
+        "python"
+        "r"
+        "nix"
+        "themes"
+        "qt"
+        "gnome"
+      ]
+    ))
     ++ (with pkgs; [
-      (writeScriptBin "init-R-project" ''
-        #!/usr/bin/env Rscript
-
-        args <- commandArgs(trailingOnly = TRUE)
-        if (length(args) < 1) {
-          stop("Usage: init-R-project <PROJECT>", call. = FALSE)
-        }
-
-        proj <- args[1]
-        dirs <- c("R", "scripts", "bin", "data")
-
-        for (.dir in dirs) {
-          dir.create(
-            file.path(proj, .dir), 
-            recursive = TRUE,
-            showWarnings = FALSE
-          )
-        }
-
-        message(
-          "Initialized R project at: ",
-          normalizePath(proj, mustWork = FALSE)
-        )
-      '')
-    ])
-  );
+      pysubstitute
+      project-init-R
+      cantarell-fonts
+      dejavu_fonts
+      font-awesome
+      inconsolata
+      inconsolata-lgc
+    ]);
 in
 {
   environment = {
     etc = {
       "xdg/openbox/rc.xml".source = /etc/nixos/include/openbox-rc.xml;
       "xdg/openbox/autostart".source = /etc/nixos/include/openbox-autostart.sh;
-      # "xdg/autostart/vicinae.desktop".text = ''
-      #   [Desktop Entry]
-      #   Type=Application
-      #   Name=Vicinae server
-      #   Exec=vicinae server
-      #   OnlyShowIn=GNOME;
-      #   X-GNOME-Autostart-enabled=true
-      # '';
     };
-    variables = {
-      WLR_DRM_NO_DIRECT_SCANOUT = "1";
-      GIT_SSL_CAINFO = "/etc/ssl/certs/ca-bundle.crt";
-      CURL_CA_BUNDLE = "/etc/ssl/certs/ca-bundle.crt";
-      OPENSSL_X509_CERT_FILE = "/etc/ssl/certs/ca-bundle.crt";
-      NIX_SSL_CERT_FILE = "/etc/ssl/certs/ca-bundle.crt";
-      PATH = lib.mkAfter [
-        "${path.dir.home}/bin"
-        "${path.dir.root}/bin"
-        "${path.dir.home}/.local/bin"
-      ];
-    }
-    // myEnv;
-    sessionVariables =
-      myEnv
-      // {
-        GSK_RENDERER = "opengl";
-        XDG_DATA_DIRS = lib.mkAfter [ "${pkgs.neovim-unwrapped}/share" ];
-        QT_QPA_PLATFORM = "wayland";
-        QT_QPA_PLATFORMTHEME = "qt5ct";
-        EDITOR = "nvim";
-        VISUAL = "gedit";
-        BROWSER = "chromium";
-        TERMINAL = "foot";
-        NIXPKGS_ALLOW_UNFREE = "1";
-        WINE_CPU_TOPOLOGY = "4:1,2,3,4";
-      }
-      // myEnv;
-    systemPackages =
-      defaultPkgs
-      ++ (with pkgs; [
-        cantarell-fonts # GNOME default font
-        dejavu_fonts
-        font-awesome
-        inconsolata
-        inconsolata-lgc
-      ]);
+    variables = { };
+    sessionVariables = myEnv;
+    systemPackages = packages;
   };
 }

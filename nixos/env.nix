@@ -1,6 +1,7 @@
 {
+  pkgs,
+  lib,
   user,
-  ...
 }:
 let
   home = "/home/${user}";
@@ -26,8 +27,43 @@ let
   R_LIBS_USER = "${home}/R/library";
   R_USER_CACHE_DIR = "${home}/.cache/R";
   LOCALE_ARCHIVE = "/run/current-system/sw/lib/locale/locale-archive";
+  WLR_DRM_NO_DIRECT_SCANOUT = "1";
+  GIT_SSL_CAINFO = "/etc/ssl/certs/ca-bundle.crt";
+  CURL_CA_BUNDLE = "/etc/ssl/certs/ca-bundle.crt";
+  OPENSSL_X509_CERT_FILE = "/etc/ssl/certs/ca-bundle.crt";
+  NIX_SSL_CERT_FILE = "/etc/ssl/certs/ca-bundle.crt";
+  PATH = lib.mkAfter [
+    "${ADMIN_HOME}/bin"
+    "${ADMIN_DIR}/bin"
+    "${ADMIN_HOME}/.local/bin"
+  ];
+  GSK_RENDERER = "opengl";
+  XDG_DATA_DIRS = lib.mkAfter [ "${pkgs.neovim-unwrapped}/share" ];
+  QT_QPA_PLATFORM = "wayland";
+  QT_QPA_PLATFORMTHEME = "qt5ct";
+  EDITOR = "nvim";
+  VISUAL = "gedit";
+  BROWSER = "chromium";
+  TERMINAL = "foot";
+  NIXPKGS_ALLOW_UNFREE = "1";
+  WINE_CPU_TOPOLOGY = "4:1,2,3,4";
 in
 {
+  inherit GSK_RENDERER;
+  inherit XDG_DATA_DIRS;
+  inherit QT_QPA_PLATFORM;
+  inherit QT_QPA_PLATFORMTHEME;
+  inherit EDITOR VISUAL;
+  inherit BROWSER;
+  inherit TERMINAL;
+  inherit NIXPKGS_ALLOW_UNFREE;
+  inherit WINE_CPU_TOPOLOGY;
+  inherit PATH;
+  inherit WLR_DRM_NO_DIRECT_SCANOUT;
+  inherit GIT_SSL_CAINFO;
+  inherit CURL_CA_BUNDLE;
+  inherit OPENSSL_X509_CERT_FILE;
+  inherit NIX_SSL_CERT_FILE;
   inherit
     ADMIN
     ADMIN_USER

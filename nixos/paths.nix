@@ -1,9 +1,5 @@
-{
-  user,
-  ...
-}:
+{ user, env }:
 let
-  env = import /etc/nixos/env.nix { inherit user; };
   home = env.ADMIN_HOME;
   root = env.ADMIN_DIR;
   dir = {

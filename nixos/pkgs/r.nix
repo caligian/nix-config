@@ -1,6 +1,7 @@
 { pkgs, ... }:
 let
   rPkgs = with pkgs.rPackages; [
+    shinybusy
     gmailr
     leaflet
     keys

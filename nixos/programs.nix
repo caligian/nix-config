@@ -6,17 +6,18 @@
   ...
 }:
 let
+  utils = import /etc/nixos/utils.nix { inherit user pkgs lib; };
   importProgram =
     name:
-    import "/etc/nixos/programs/${name}.nix" {
+    import /etc/nixos/programs/${name}.nix {
       inherit
-        user
+        utils
         lib
         pkgs
         config
         ;
     };
-  require =
+  importPrograms =
     names:
     builtins.listToAttrs (
       map (name: {
@@ -60,5 +61,10 @@ in
     steam = {
       gamescopeSession.enable = true;
     };
-  } // (require ["tmux" "nix-ld" "dconf"]);
+  }
+  // (importPrograms [
+    "tmux"
+    "nix-ld"
+    "dconf"
+  ]);
 }

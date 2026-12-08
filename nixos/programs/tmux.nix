@@ -1,11 +1,8 @@
 {
-  user,
+  utils,
   pkgs,
   ...
-}@rest:
-let
-  paths = import /etc/nixos/paths.nix (rest // { inherit user pkgs; });
-in
+}:
 {
   enable = true;
   baseIndex = 1;
@@ -30,7 +27,7 @@ in
     set -g mouse
     set -ga terminal-overrides ",xterm-256color:Tc"
 
-    bind r source-file ${paths.root}/tmux.conf
+    bind r source-file ${utils.path.root}/tmux.conf
     bind h select-pane -L
     bind l select-pane -R
     bind k select-pane -U

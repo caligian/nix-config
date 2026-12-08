@@ -1,9 +1,10 @@
 {
+  user,
   pkgs,
   lib,
-  ...
 }:
 let
+  admin = import /etc/nixos/admin.nix { inherit user pkgs lib; };
   optional = lib.optional;
   aoptional = lib.optionalAttrs;
   download =
@@ -86,6 +87,7 @@ let
     vim = pkgs.vimPlugins;
     luajit = pkgs.luajitPackages;
     python = pkgs.python3Packages;
+    r = deps: pkgs.rWrapper.override { packages = map (name: pkgs.rPackages.${name}) deps; };
     override = {
       luajit = pkg: fn: overridePackage packages.luajit.${pkg} fn;
       python = pkg: fn: overridePackage packages.python.${pkg} fn;
@@ -435,7 +437,7 @@ let
         appArgs = {
           name = overlayName;
           text = ''
-            exec ${lib.getExe prev.${interpreter}} /etc/nixos/include/${scriptName} "$@"
+            exec ${interpreter} /etc/nixos/include/${scriptName} "$@"
           '';
         }
         // args;
@@ -466,7 +468,7 @@ let
     else
       final: prev: {
         ${overlayName} = prev.writeShellScriptBin overlayName ''
-          exec ${lib.getExe prev.${interpreter}} /etc/nixos/include/${scriptName} "$@"
+          exec ${interpreter} /etc/nixos/include/${scriptName} "$@"
         '';
       };
   mkScriptOverlays =
@@ -483,6 +485,9 @@ let
 
 in
 {
+  path = admin.path;
+  env = admin.env;
+  len = builtins.length;
   keys = builtins.attrNames;
   values = builtins.attrValues;
   get = builtins.getAttr;
@@ -493,6 +498,11 @@ in
   amap = builtins.mapAttrs;
   join = builtins.concatStringsSep;
   split = builtins.split;
+  map = map;
+  unset = removeAttrs;
+  flatten = lib.flatten;
+  last = lib.list;
+
   is = {
     path = builtins.isPath;
     validPath = isValidPath;
@@ -511,6 +521,8 @@ in
     bool = builtins.isBool;
   };
 
+  inherit user;
+  inherit admin;
   inherit mkService;
   inherit
     mkDesktop

@@ -1,11 +1,5 @@
-{
-  pkgs,
-  lib,
-  ...
-
-}@rest:
+{ utils, ... }:
 let
-  utils = import "/etc/nixos/utils.nix" (rest // { inherit pkgs lib; });
   mkScriptOverlay = utils.mkScriptOverlay;
 in
 {
@@ -19,6 +13,7 @@ in
     };
     overlays = [
       (mkScriptOverlay "pysubstitute" "python3" "substitute.py")
+      (mkScriptOverlay "project-init-R" "Rscript" "project-init-R.R")
     ];
   };
 }

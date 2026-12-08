@@ -12,11 +12,13 @@
 }:
 let
   user = "Kerambit";
+  utils = import /etc/nixos/utils.nix { inherit user pkgs lib; };
   imports = [ "/etc/nixos/hardware-configuration.nix" ];
   importModule =
     name:
     import "/etc/nixos/${name}.nix" {
       inherit
+        utils
         pkgs
         config
         lib
