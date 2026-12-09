@@ -1,4 +1,5 @@
 {
+  pkgs,
   ...
 }:
 {
@@ -10,8 +11,15 @@
         layout = "us";
         options = "caps:escape";
       };
-      windowManager.openbox.enable = false;
-      desktopManager.lxqt.enable = false;
+      windowManager = {
+        openbox.enable = false;
+        i3.enable = false;
+      };
+      desktopManager = {
+        lxqt.enable = false;
+        mate.enable = false;
+        xfce.enable = true;
+      };
     };
     gnome = {
       gnome-keyring.enable = true;
@@ -23,8 +31,9 @@
       };
     };
     desktopManager = {
-      gnome.enable = true;
-      gnome.flashback.enableMetacity = true;
+      gnome = {
+        enable = true;
+      };
     };
     pipewire = {
       enable = true;

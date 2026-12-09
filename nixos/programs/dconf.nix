@@ -10,7 +10,8 @@ let
     mkInt32 = gvariant.mkInt32;
     string = gvariant.type.string;
   };
-  myGnomeKeymaps = utils.mkGnomeKeymaps {
+  mkKeymaps = utils.make.gnome.keymaps;
+  myGnomeKeymaps = mkKeymaps {
     "guake" = [
       "<Super>slash"
       "guake"

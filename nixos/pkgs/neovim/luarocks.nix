@@ -3,6 +3,7 @@
   mkLuarock,
   override,
   pkgs,
+  luasystem,
 }:
 let
   native = with luajitPackages; [
@@ -21,7 +22,7 @@ let
     luaposix
   ];
   custom = [
-    (override.luajit "luasystem" (old: {
+    (override luasystem (old: {
       preConfigure = (old.preConfigure or "") + ''
         export RT_DIR=${pkgs.glibc.out}
       '';

@@ -22,7 +22,7 @@ let
   PERL5LIB = "${ADMIN_LIB_DIR}/perl";
   PERLCRITICRC = "${root}/perlcriticrc";
   PERLTIDY = "${root}/perltidyrc";
-  DXVK_CONFIG = "dxgi.maxFramerate=59; d3d9.maxFrameRate=59";
+  DXVK_CONFIG = "dxgi.maxFrameRate = 60; d3d9.maxFrameRate = 60; dxgi.maxDeviceMemory = 1024; d3d9.maxAvailableMemory = 1024";
   R_LINTR_LINTER_FILE = "${root}/lintr";
   R_LIBS_USER = "${home}/R/library";
   R_USER_CACHE_DIR = "${home}/.cache/R";
@@ -44,9 +44,9 @@ let
   EDITOR = "nvim";
   VISUAL = "gedit";
   BROWSER = "chromium";
-  TERMINAL = "foot";
+  TERMINAL = "terminator";
   NIXPKGS_ALLOW_UNFREE = "1";
-  WINE_CPU_TOPOLOGY = "4:1,2,3,4";
+  WINE_CPU_TOPOLOGY = "4:2,4,6,8";
 in
 {
   inherit GSK_RENDERER;

@@ -5,391 +5,167 @@
 }:
 let
   admin = import /etc/nixos/admin.nix { inherit user pkgs lib; };
-  optional = lib.optional;
-  aoptional = lib.optionalAttrs;
-  download =
-    url: hash:
-    pkgs.fetchurl {
-      inherit url hash;
-    };
-  overridePackage = pkgSpec: fn: pkgSpec.overrideAttrs fn;
-  mkService =
+  overlay = import /etc/nixos/utils/overlay.nix {
+    isString = builtins.isString;
+    composeManyExtensions = lib.composeManyExtensions;
+    mapAttrsToList = lib.mapAttrsToList;
+    elemAt = builtins.elemAt;
+    length = builtins.length;
+    typeOf = builtins.typeOf;
+    isFile = isFile;
+  };
+  desktop = import /etc/nixos/utils/desktop.nix {
+    assertMsg = lib.assertMsg;
+    isList = lib.isList;
+    length = lib.length;
+    isString = lib.isString;
+    isAttrs = lib.isAttrs;
+    elemAt = lib.elemAt;
+    mapAttrsToList = lib.mapAttrsToList;
+    makeDesktopItem = pkgs.makeDesktopItem;
+  };
+  service = import /etc/nixos/utils/service.nix {
+    recursiveUpdate = lib.recursiveUpdate;
+    when = when;
+  };
+  mkDerivation = import /etc/nixos/utils/derivation.nix {
+    lib = lib;
+    when = when;
+    fetch = fetch;
+    mkDerivation = pkgs.stdenv.mkDerivation;
+  };
+  mkLuarock = import /etc/nixos/utils/luarock.nix {
+    buildLuaPackage = pkgs.luajitPackages.buildLuaPackage;
+    buildLuarocksPackage = pkgs.luajitPackages.buildLuarocksPackage;
+    when = when;
+    fetch = fetch;
+  };
+  mkNeovim =
     {
-      exec,
-      wants ? [ ],
-      desc ? null,
-      after ? [ ],
-      before ? [ ],
-      belongs ? [ ],
-      requires ? [ ],
-      bind ? [ ],
-      cond ? null,
-      type ? null,
-      restart ? null,
-      persistent ? null,
-      user ? null,
-      group ? null,
-      cwd ? null,
-      env ? { },
-      path ? [ ],
+      lua ? pkgs.luajit,
+      plugins ? [ ],
+      deps ? [ ],
+      config ? "",
+      extraLuaPackages ? ps: [ ],
       ...
-    }@args:
+    }@rest:
     let
-      inherit (builtins) attrNames;
-      opt = k: v: if v == null then { } else { ${k} = v; };
-      listOpt = k: vs: if vs == [ ] then { } else { ${k} = vs; };
-      envList = if env == { } then [ ] else map (k: "${k}=${env.${k}}") (attrNames env);
-      unitConfig =
-        (opt "Description" desc)
-        // (listOpt "After" after)
-        // (listOpt "Before" before)
-        // (listOpt "PartOf" belongs)
-        // (listOpt "Requires" requires)
-        // (listOpt "BindsTo" bind)
-        // (opt "ConditionEnvironment" cond);
-      serviceConfig = {
-        ExecStart = exec;
-      }
-      // (opt "Type" type)
-      // (opt "Restart" restart)
-      // (opt "RemainAfterExit" persistent)
-      // (opt "User" user)
-      // (opt "Group" group)
-      // (opt "WorkingDirectory" cwd)
-      // (listOpt "Environment" envList);
-      passthrough = removeAttrs args [
-        "desc"
-        "after"
-        "before"
-        "belongs"
-        "requires"
-        "bind"
-        "cond"
-        "exec"
-        "type"
-        "restart"
-        "persistent"
-        "user"
-        "group"
-        "cwd"
-        "env"
-        "wants"
-        "path"
+      otherArgs = removeAttrs rest [
+        "deps"
+        "config"
+        "lua"
+        "plugins"
       ];
     in
-    {
-      inherit unitConfig serviceConfig;
-      wantedBy = if wants == [ ] then [ "multi-user.target" ] else wants;
-    }
-    // (listOpt "path" path)
-    // passthrough;
+    pkgs.wrapNeovimUnstable pkgs.neovim-unwrapped (
+      otherArgs
+      // {
+        inherit lua plugins extraLuaPackages;
+        extraPackages = deps;
+        luaRcContent = config;
+      }
+    );
+  neovim = {
+    new = mkNeovim;
+    package = {
+      path =
+        rocks:
+        let
+          mkPath = p: "${p}/share/lua/5.1/?.lua;${p}/share/lua/5.1/?/init.lua";
+        in
+        utils.join ";" (map mkPath rocks);
+      cpath =
+        rocks:
+        let
+          mkPath = p: "${p}/lib/lua/5.1/?.so";
+        in
+        utils.join ";" (map mkPath rocks);
+    };
+  };
+  make = {
+    derivation = mkDerivation;
+    luarock = mkLuarock;
+    overlay = overlay;
+    neovim = neovim;
+    gnome = {
+      keymap = gnome.keymap;
+      keymaps = gnome.keymaps;
+    };
+    rPackages =
+      deps:
+      pkgs.rWrapper.override {
+        packages = map (name: pkgs.rPackages.${name}) deps;
+      };
+  };
+  gnome = import /etc/nixos/utils/gnome.nix {
+    elemAt = builtins.elemAt;
+    isPath = builtins.isPath;
+    readFile = builtins.readFile;
+    length = builtins.length;
+    genList = builtins.genList;
+    writeShellScript = pkgs.writeShellScript;
+    attrNames = builtins.attrNames;
+    listToAttrs = builtins.listToAttrs;
+  };
+  fetch = {
+    url =
+      url: hash:
+      pkgs.fetchurl {
+        inherit url hash;
+      };
+    github =
+      owner: repo:
+      {
+        commit,
+        hash,
+        submodules ? true,
+        ...
+      }@rest:
+      pkgs.fetchFromGitHub (
+        {
+          owner = owner;
+          repo = repo;
+          rev = commit;
+          hash = hash;
+          fetchSubmodules = submodules;
+        }
+        // (removeAttrs rest [
+          "commit"
+          "hash"
+          "submodules"
+        ])
+      );
+  };
+  when = {
+    filter =
+      specs:
+      lib.filterAttrs (_: v: !(isNull v)) (
+        lib.mapAttrs (
+          _: spec:
+          let
+            cond = builtins.elemAt spec 0;
+            value = builtins.elemAt spec 1;
+          in
+          if cond value then value else null
+        ) specs
+      );
+    ok = cond: specs: lib.filterAttrs (_: v: cond v) specs;
+    exists = specs: when.ok (x: !isNull x) specs;
+  };
+  optional = {
+    list = lib.optional;
+    attrs = lib.optionalAttrs;
+  };
+  merge = attrsList: builtins.foldl' (init: current: init // current) { } attrsList;
+  rmerge = attrsList: builtins.foldl' (init: current: lib.recursiveUpdate init current) { } attrsList;
   packages = {
     vim = pkgs.vimPlugins;
     luajit = pkgs.luajitPackages;
     python = pkgs.python3Packages;
-    r = deps: pkgs.rWrapper.override { packages = map (name: pkgs.rPackages.${name}) deps; };
-    override = {
-      luajit = pkg: fn: overridePackage packages.luajit.${pkg} fn;
-      python = pkg: fn: overridePackage packages.python.${pkg} fn;
-    };
+    r = pkgs.rPackages;
+    perl = pkgs.perl5Packages;
   };
-  mkDesktopEntry =
-    name: exec: spec:
-    pkgs.writeTextDir "share/applications/${name}.desktop" (mkDesktop name exec spec);
-  mkDesktopEtc =
-    dir: specs:
-    builtins.listToAttrs (
-      map (name: {
-        name = "xdg/${dir}/${name}.desktop";
-        value.text =
-          let
-            spec = specs.${name};
-            exec = builtins.elemAt spec 0;
-            rest = if builtins.length spec > 1 then builtins.elemAt spec 1 else { };
-          in
-          if dir == "autostart" then mkAutostart name exec rest else mkDesktop name exec rest;
-      }) (builtins.attrNames specs)
-    );
-  mkAutostartEtc = specs: mkDesktopEtc "autostart" specs;
-  mkDesktopEntries =
-    specs:
-    map (
-      id:
-      let
-        spec = specs.${id};
-        exec = builtins.elemAt spec 0;
-        rest = if builtins.length spec > 1 then builtins.elemAt spec 1 else { };
-      in
-      mkDesktopEntry id exec rest
-    ) (builtins.attrNames specs);
-  mkAutostart =
-    name: exec:
-    {
-      type ? "Application",
-      icon ? null, # Icon
-      comment ? null, # Comment
-      alias ? null, # GenericName
-      startupNotify ? false, # StartupNotify
-      terminal ? false, # Terminal
-      categories ? [ ], # Categories=a;b;c;
-      mime ? [ ], # MimeType=a;b;c;
-      actions ? { },
-      ...
-    }@args:
-    mkDesktop name exec (
-      args
-      // {
-        inherit
-          type
-          icon
-          comment
-          alias
-          startupNotify
-          terminal
-          categories
-          mime
-          actions
-          ;
-        autostart = true;
-      }
-    );
-  mkDesktop =
-    name: exec:
-    {
-      type ? "Application",
-      icon ? null, # Icon
-      comment ? null, # Comment
-      alias ? null, # → GenericName
-      startupNotify ? false, # StartupNotify
-      terminal ? false, # Terminal
-      categories ? [ ], # → Categories=a;b;c;
-      mime ? [ ], # → MimeType=a;b;c;
-      autostart ? false, # → X-GNOME-Autostart-enabled=true/false
-      actions ? { },
-      ...
-    }@args:
-    let
-      inherit (builtins) attrNames concatStringsSep concatMap;
-      kv = k: v: "${k}=${v}";
-      boolStr = b: if b then "true" else "false";
-      opt = k: v: if v == null then [ ] else [ "${k}=${v}" ];
-      list = k: vs: if vs == null || vs == [ ] then [ ] else [ "${k}=${concatStringsSep ";" vs};" ];
-      extra = removeAttrs args [
-        "type"
-        "actions"
-        "icon"
-        "comment"
-        "alias"
-        "startupNotify"
-        "terminal"
-        "categories"
-        "mime"
-        "autostart"
-      ];
-      actionIds = attrNames actions;
-      renderAction =
-        id:
-        let
-          a = actions.${id};
-        in
-        [
-          ""
-          "[Desktop Action ${id}]"
-          (kv "Name" a.name)
-          (kv "Exec" a.exec)
-        ]
-        ++ (map (k: kv k a.${k}) (
-          attrNames (
-            removeAttrs a [
-              "name"
-              "exec"
-            ]
-          )
-        ));
-    in
-    concatStringsSep "\n" (
-      [
-        "[Desktop Entry]"
-        (kv "Type" type)
-        (kv "Name" name)
-        (kv "Exec" exec)
-      ]
-      ++ opt "GenericName" alias
-      ++ opt "Comment" comment
-      ++ opt "Icon" icon
-      ++ (if startupNotify == null then [ ] else [ "StartupNotify=${boolStr startupNotify}" ])
-      ++ (if terminal == null then [ ] else [ "Terminal=${boolStr terminal}" ])
-      ++ list "Categories" categories
-      ++ list "MimeType" mime
-      ++ (if autostart == null then [ ] else [ "X-GNOME-Autostart-enabled=${boolStr autostart}" ])
-      ++ (map (k: kv k extra.${k}) (attrNames extra))
-      ++ lib.optional (actionIds != [ ]) "Actions=${concatStringsSep ";" actionIds};"
-      ++ concatMap renderAction actionIds
-    )
-    + "\n";
-  mkLuarock =
-    name:
-    {
-      version,
-      owner,
-      repo,
-      commit,
-      hash,
-      rockspec ? null,
-      requires ? [ ],
-      deps ? [ ],
-      propagate ? [ ],
-      pre ? null,
-      post ? null,
-      install ? null,
-      patch ? null,
-      submodules ? true,
-      build ? true,
-    }:
-    if isNull rockspec then
-      pkgs.luajitPackages.buildLuaPackage (
-        {
-          pname = name;
-          version = version;
-          src = mkGithub owner repo {
-            inherit
-              commit
-              hash
-              submodules
-              ;
-          };
-          nativeBuildInputs = requires;
-          buildInputs = deps;
-          propagatedBuildInputs = propagate;
-          dontBuild = !build;
-        }
-        // aoptional (!(isNull install)) { installPhase = install; }
-        // aoptional (!(isNull patch)) { patchPhase = patch; }
-        // aoptional (!(isNull post)) { postFixup = post; }
-        // aoptional (!(isNull pre)) { preFixup = pre; }
-      )
-    else if !(isNull install) || !(isNull patch) || !(isNull pre) then
-      throw "mkLuarock: install/patch/pre cannot be used with rockspec (got '${name}')"
-    else
-      let
-        rockUrl = rockspec.url or "mirror://luarocks/${name}-${version}.rockspec";
-        rockHash = rockspec.hash;
-      in
-      pkgs.luajitPackages.buildLuarocksPackage (
-        {
-          pname = name;
-          version = version;
-          src = mkGithub owner repo {
-            inherit
-              commit
-              hash
-              submodules
-              ;
-          };
-          knownRockspec = (download rockUrl rockHash).outPath;
-          nativeBuildInputs = requires;
-          buildInputs = deps;
-          propagatedBuildInputs = propagate;
-        }
-        // aoptional (!(isNull post)) { postFixup = post; }
-      );
-  mkGithub =
-    owner: repo:
-    {
-      commit,
-      hash,
-      submodules ? true,
-    }:
-    pkgs.fetchFromGitHub {
-      owner = owner;
-      repo = repo;
-      rev = commit;
-      hash = hash;
-      fetchSubmodules = submodules;
-    };
-  mkDerivation =
-    name:
-    {
-      version,
-      owner,
-      repo,
-      commit,
-      hash,
-      submodules ? true,
-      requires ? [ ],
-      deps ? [ ],
-      build ? true,
-      patch ? null,
-      install ? null,
-      pre ? null,
-      post ? null,
-      desc ? "",
-      homepage ? "",
-      license ? lib.licenses.gpl3Plus,
-      platforms ? lib.platforms.unix,
-      propagate ? [ ],
-    }:
-    pkgs.stdenv.mkDerivation (
-      {
-        pname = name;
-        version = version;
-        src = mkGithub owner repo {
-          inherit commit submodules hash;
-        };
-        propagatedBuildInputs = propagate;
-        nativeBuildInputs = requires;
-        buildInputs = deps;
-        dontBuild = !build;
-        meta = {
-          description = desc;
-          homepage = homepage;
-          license = license;
-          platforms = platforms;
-        };
-      }
-      // aoptional (!(isNull patch)) { patchPhase = patch; }
-      // aoptional (!(isNull install)) { installPhase = install; }
-      // aoptional (!(isNull pre)) { preFixup = pre; }
-      // aoptional (!(isNull post)) { postFixup = post; }
-    );
-  mkGnomeKeymap =
-    index: name: spec:
-    let
-      keys = builtins.elemAt spec 0;
-      run = builtins.elemAt spec 1;
-      command =
-        if builtins.isPath run then
-          toString (pkgs.writeShellScript "gnome-kb-${toString index}" (builtins.readFile run))
-        else
-          run;
-    in
-    {
-      name = "org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom${toString index}";
-      value = {
-        inherit name;
-        binding = keys;
-        inherit command;
-      };
-    };
-  mkGnomeKeymaps =
-    specs:
-    let
-      names = lib.attrNames specs;
-      entries = map (
-        i:
-        let
-          name = builtins.elemAt names i;
-          entry = mkGnomeKeymap i name specs.${name};
-        in
-        entry
-      ) (builtins.genList (i: i) (builtins.length names));
-    in
-    (builtins.listToAttrs entries)
-    // {
-      "org/gnome/settings-daemon/plugins/media-keys".custom-keybindings = builtins.genList (
-        i: "/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/custom${toString i}/"
-      ) (builtins.length names);
-    };
+  override = dst: fn: dst.overrideAttrs fn;
   safeReadFileType =
     src:
     if !(builtins.isPath src) then
@@ -426,83 +202,82 @@ let
           toString src;
     in
     lib.replaceStrings varnames values text;
-  mkAppOverlay =
-    overlayName: interpreter: scriptName:
-    { ... }@args:
-    if !(builtins.isString scriptName) then
-      throw "mkAppOverlay: scriptName must be a string, got a ${builtins.typeOf scriptName}"
-    else
-      final: prev:
-      let
-        appArgs = {
-          name = overlayName;
-          text = ''
-            exec ${interpreter} /etc/nixos/include/${scriptName} "$@"
-          '';
-        }
-        // args;
-      in
-      {
-        ${overlayName} = prev.writeShellApplication appArgs;
-      };
-  mkAppOverlays =
-    specs:
-    lib.composeManyExtensions (
-      lib.mapAttrsToList (
-        overlayName: spec:
-        let
-          argsLen = builtins.length spec;
-        in
-        if argsLen < 2 || argsLen > 3 then
-          throw "mkAppOverlays: expected [interpreter scriptName (optionalAttrs)], got list of length ${toString argsLen}"
-        else
-          mkAppOverlay overlayName (builtins.elemAt spec 0) (builtins.elemAt spec 1) (
-            if argsLen == 3 then builtins.elemAt spec 2 else { }
-          )
-      ) specs
-    );
-  mkScriptOverlay =
-    overlayName: interpreter: scriptName:
-    if !(builtins.isString scriptName) then
-      throw "mkScriptOverlay: scriptName must be a string, got a ${builtins.typeOf scriptName}"
-    else
-      final: prev: {
-        ${overlayName} = prev.writeShellScriptBin overlayName ''
-          exec ${interpreter} /etc/nixos/include/${scriptName} "$@"
-        '';
-      };
-  mkScriptOverlays =
-    specs:
-    lib.composeManyExtensions (
-      lib.mapAttrsToList (
-        overlayName: spec:
-        if builtins.length spec != 2 then
-          throw "mkScriptOverlays: expected [interpreter scriptName], got list of length ${toString (builtins.length spec)}"
-        else
-          mkScriptOverlay overlayName (builtins.elemAt spec 0) (builtins.elemAt spec 1)
-      ) specs
-    );
-
-in
-{
-  path = admin.path;
-  env = admin.env;
-  len = builtins.length;
-  keys = builtins.attrNames;
-  values = builtins.attrValues;
-  get = builtins.getAttr;
-  has = builtins.hasAttr;
-  at = builtins.elemAt;
-  slurp = builtins.readFile;
-  reduce = builtins.foldl';
-  amap = builtins.mapAttrs;
-  join = builtins.concatStringsSep;
-  split = builtins.split;
-  map = map;
-  unset = removeAttrs;
-  flatten = lib.flatten;
-  last = lib.list;
-
+  list = {
+    inherit (lib)
+      map
+      filter
+      any
+      all
+      sort
+      take
+      drop
+      count
+      partition
+      groupBy
+      flatten
+      unique
+      ;
+    inherit (builtins) length head;
+    reduce = lib.foldl';
+    flatMap = lib.concatMap;
+    find = lib.findFirst;
+    imap = lib.imap0;
+    join = lib.concatStringsSep;
+    zipWith = lib.zipListsWith;
+    contains = lib.elem;
+    reverse = lib.reverseList;
+    last = lib.last;
+    range = lib.range;
+  };
+  str = {
+    length = builtins.stringLength;
+    isString = builtins.isString;
+    contains = lib.strings.hasInfix;
+    startsWith = lib.strings.hasPrefix;
+    endsWith = lib.strings.hasSuffix;
+    match = builtins.match;
+    lower = lib.strings.toLower;
+    upper = lib.strings.toUpper;
+    trim = lib.strings.trim;
+    slice = builtins.substring;
+    rmPrefix = lib.strings.removePrefix;
+    rmSuffix = lib.strings.removeSuffix;
+    replace = builtins.replaceStrings;
+    repeat = n: s: lib.strings.concatStrings (lib.lists.replicate n s);
+    padLeft = lib.strings.fixedWidthString;
+    split' = lib.strings.splitString;
+    split = builtins.split;
+    chars = lib.strings.stringToCharacters;
+    lines = lib.strings.splitString "\n";
+    join = lib.strings.concatStringsSep;
+    joinMap = lib.strings.concatMapStringsSep;
+    concat = lib.strings.concatStrings;
+    unlines = lib.strings.concatLines;
+    toStr = toString;
+    fromBool = lib.strings.boolToString;
+    toInt = lib.strings.toInt;
+    when = lib.strings.optionalString;
+    shellQuote = lib.strings.escapeShellArg;
+    shellQuoteAll = lib.strings.escapeShellArgs;
+    escapeRegex = lib.strings.escapeRegex;
+  };
+  attrs = {
+    inherit (builtins) hasAttr;
+    keys = builtins.attrNames;
+    values = builtins.attrValues;
+    fromList = builtins.listToAttrs;
+    merge = lib.mergeAttrsList;
+    rmerge = rmerge;
+    map = lib.mapAttrs;
+    map' = lib.mapAttrs';
+    toList = lib.mapAttrsToList;
+    filter = lib.filterAttrs;
+    flatMap = lib.concatMapAttrs;
+    has = builtins.hasAttr;
+    get = builtins.getAttr;
+    get' = lib.attrByPath;
+    has' = lib.hasAttrByPath;
+  };
   is = {
     path = builtins.isPath;
     validPath = isValidPath;
@@ -520,32 +295,47 @@ in
     fun = builtins.isFunction;
     bool = builtins.isBool;
   };
+  utils = {
+    path = admin.path;
+    env = admin.env;
+    slurp = builtins.readFile;
+    join = list.join;
+    split = str.split;
+    map = list.map;
+    filter = list.filter;
+    reduce = list.reduce;
+    reverse = list.reverse;
+    range = list.range;
 
-  inherit user;
-  inherit admin;
-  inherit mkService;
-  inherit
-    mkDesktop
-    mkDesktopEntries
-    mkDesktopEntry
-    mkDesktopEtc
-    mkAutostart
-    mkAutostartEtc
-    ;
-  inherit overridePackage packages;
-  inherit optional aoptional;
-  inherit download;
-  inherit mkLuarock;
-  inherit mkGithub mkDerivation;
-  inherit mkGnomeKeymap mkGnomeKeymaps;
-  inherit gsub;
-  inherit mkScriptOverlay mkScriptOverlays;
-  inherit mkAppOverlay mkAppOverlays;
-  inherit
-    isFile
-    isDir
-    isSymlink
-    isFileType
-    isValidPath
-    ;
-}
+    mkGnomeKeymap = gnome.keymap;
+    mkGnomeKeymaps = gnome.keymaps;
+    mkDerivation = mkDerivation;
+    mkLuarock = mkLuarock;
+    mkScriptOverlay = overlay.script;
+    mkAppOverlay = overlay.app;
+    mkNeovim = mkNeovim;
+
+    inherit is;
+    inherit list attrs str;
+    inherit user admin;
+    inherit merge rmerge;
+    inherit neovim;
+    inherit service;
+    inherit desktop;
+    inherit packages override;
+    inherit when optional;
+    inherit fetch;
+    inherit make;
+    inherit gnome;
+    inherit gsub;
+    inherit overlay;
+    inherit
+      isFile
+      isDir
+      isSymlink
+      isFileType
+      isValidPath
+      ;
+  };
+in
+utils // { utils = utils; }

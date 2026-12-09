@@ -13,28 +13,34 @@ let
   };
   rnvim = lib.last packages;
   plugins = import /etc/nixos/pkgs/neovim/plugins.nix {
-    vimPlugins = utils.packages.vim;
+    vimPlugins = pkgs.vimPlugins;
   };
   luarocks = import /etc/nixos/pkgs/neovim/luarocks.nix {
-    luajitPackages = utils.packages.luajit;
+    luajitPackages = pkgs.luajitPackages;
     mkLuarock = utils.mkLuarock;
-    override = utils.packages.override;
+    override = utils.override;
+    luasystem = pkgs.luajitPackages.luasystem;
     inherit pkgs;
   };
   nvimDir = path.dir.nvim;
   initVimFile = "${nvimDir}/configuration.vim";
   luaPath = "${nvimDir}/?.lua;${nvimDir}/?/?.lua;${nvimDir}/?/init.lua";
-  mkNeovim = spec: pkgs.wrapNeovimUnstable pkgs.neovim-unwrapped spec;
-  packagePaths = utils.join ";" (
-    map (p: "${p}/share/lua/5.1/?.lua;${p}/share/lua/5.1/?/init.lua") luarocks
-  );
-  packageCPaths = utils.join ";" (map (p: "${p}/lib/lua/5.1/?.so") luarocks);
-  myNeovim = mkNeovim {
-    lua = pkgs.luajit;
-    plugins = plugins;
-    extraLuaPackages = ps: [];
-    extraPackages = packages ++ luarocks;
-    luaRcContent = ''
+  mkNeovim = utils.mkNeovim;
+  packagePaths = utils.neovim.package.path luarocks;
+  packageCPaths = utils.neovim.package.cpath luarocks;
+  mkRc =
+    {
+      luaPath,
+      packagePaths,
+      packageCPaths,
+      nvimDir,
+      userRoot,
+      initVimFile,
+      rnvim,
+      git,
+      ctags,
+    }:
+    ''
       if not string.find(package.path, "${luaPath}", 1, true) then
         package.path = package.path .. ';' .. "${luaPath}"
       end
@@ -42,7 +48,7 @@ let
       package.path = "${packagePaths};" .. package.path
       package.cpath = "${packageCPaths};" .. package.cpath
 
-      vim.g.tagbar_ctags_bin = "${pkgs.ctags}/bin/ctags"
+      vim.g.tagbar_ctags_bin = "${ctags}/bin/ctags"
 
       require('conform').setup {
         formatters_by_ft = {
@@ -54,8 +60,8 @@ let
         format_on_save = false,
       }
 
-      local nvim_dir  = "${path.dir.nvim}"
-      local user_root = "${path.dir.root}"
+      local nvim_dir  = "${nvimDir}"
+      local user_root = "${userRoot}"
 
       if vim.fn.isdirectory(nvim_dir) == 0 then
         vim.notify("Bootstrapping " .. nvim_dir .. " ...", vim.log.levels.INFO)
@@ -66,7 +72,7 @@ let
 
         if vim.fn.isdirectory(user_root .. "/.git") == 0 then
           local out = vim.fn.system({
-            "${pkgs.git}/bin/git", "clone", "--depth=1",
+            "${git}/bin/git", "clone", "--depth=1",
             "https://github.com/caligian/nix-config",
             user_root,
           })
@@ -98,10 +104,42 @@ let
         vim.notify("Bootstrapping failed. Please clone https://www.github.com/caligian/nix-config to ~/.user manually")
       end
 
+      -- Disable winbar for ephemeral buffers
+      vim.api.nvim_create_autocmd("BufWinEnter", {
+        callback = function(args)
+          local ft = vim.bo[args.buf].filetype
+          local is_float = vim.api.nvim_win_get_config(0).relative ~= ""
+          if is_float or ft == "help" or ft == "qf" or ft == "neo-tree" or ft == "NvimTree" or args.file:match("^__") or ft == "" then
+            vim.opt_local.winbar = ""
+          else
+            vim.opt_local.winbar = nil
+          end
+        end,
+      })
+
+      -- Enable winbar and tabline
+      vim.o.winbar = "%=%t %m"
+      vim.o.showtabline = 2
+
       --- nvimcom workaround
       vim.opt.runtimepath:append("${rnvim}/share/nvim/site/pack/rnvim/start/R.nvim")
       vim.env.R_LIBS_SITE = "${rnvim}/r-library"
     '';
+  myNeovim = mkNeovim {
+    lua = pkgs.luajit;
+    plugins = plugins;
+    deps = packages ++ luarocks;
+    config = mkRc {
+      userRoot = path.dir.root;
+      nvimDir = nvimDir;
+      luaPath = luaPath;
+      rnvim = rnvim;
+      initVimFile = initVimFile;
+      packagePaths = packagePaths;
+      packageCPaths = packageCPaths;
+      ctags = "${pkgs.ctags}";
+      git = "${pkgs.git}";
+    };
   };
 in
 [

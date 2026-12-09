@@ -1,6 +1,6 @@
 { utils, ... }:
 let
-  mkScriptOverlay = utils.mkScriptOverlay;
+  mkScriptOverlay = utils.make.overlay.script;
 in
 {
   nixpkgs = {

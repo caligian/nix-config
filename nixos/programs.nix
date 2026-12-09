@@ -39,8 +39,8 @@ in
           renice = 10;
         };
         custom = {
-          start = "/run/current-system/sw/bin/ryzen-boost-start";
-          end = "/run/current-system/sw/bin/ryzen-boost-end";
+          start = "${pkgs.power-profiles-daemon}/bin/powerprofilesctl set performance";
+          end = "${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced";
         };
       };
     };
@@ -56,7 +56,7 @@ in
     };
     gamescope = {
       enable = true;
-      capSysNice = true;
+      capSysNice = false;
     };
     steam = {
       gamescopeSession.enable = true;
