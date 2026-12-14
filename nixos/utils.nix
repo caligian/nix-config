@@ -2,10 +2,68 @@
   user,
   pkgs,
   lib,
+  config,
+  options,
 }:
 let
-  admin = import /etc/nixos/admin.nix { inherit user pkgs lib; };
-  overlay = import /etc/nixos/utils/overlay.nix {
+  admin = import /etc/nixos/admin.nix {
+    inherit
+      user
+      pkgs
+      lib
+      config
+      ;
+  };
+  system = {
+    importutils =
+      name: args:
+      let
+        path = /etc/nixos/utils/${name}.nix;
+      in
+      import path args;
+    import =
+      name: args:
+      let
+        path = /etc/nixos/${name}.nix;
+        restArgs = args // {
+          inherit
+            user
+            pkgs
+            lib
+            utils
+            config
+            options
+            ;
+          path = admin.path;
+          env = admin.env;
+        };
+      in
+      import path restArgs;
+    importpkg = name: args: system.import "pkgs/${name}" args;
+    importprogram = name: args: system.import "programs/${name}" args;
+    importservice = name: args: system.import "services/${name}" args;
+    importall =
+      fn: names:
+      let
+        results = map (name: {
+          name = name;
+          value = fn name { };
+        }) names;
+      in
+      builtins.listToAttrs results;
+    importpkgs = names: system.importall importpkg names;
+    importservices = names: system.importall importservice names;
+    importprograms = names: system.importall importprogram names;
+  };
+  source = system.import;
+  importpkg = system.importpkg;
+  importutils = system.importutils;
+  importprogram = system.importprogram;
+  importservice = system.importservice;
+  importpkgs = system.importpkgs;
+  importprograms = system.importprograms;
+  importservices = system.importservices;
+  overlay = importutils "overlay" {
     isString = builtins.isString;
     composeManyExtensions = lib.composeManyExtensions;
     mapAttrsToList = lib.mapAttrsToList;
@@ -14,7 +72,7 @@ let
     typeOf = builtins.typeOf;
     isFile = isFile;
   };
-  desktop = import /etc/nixos/utils/desktop.nix {
+  desktop = importutils "desktop" {
     assertMsg = lib.assertMsg;
     isList = lib.isList;
     length = lib.length;
@@ -24,17 +82,17 @@ let
     mapAttrsToList = lib.mapAttrsToList;
     makeDesktopItem = pkgs.makeDesktopItem;
   };
-  service = import /etc/nixos/utils/service.nix {
+  service = importutils "service" {
     recursiveUpdate = lib.recursiveUpdate;
     when = when;
   };
-  mkDerivation = import /etc/nixos/utils/derivation.nix {
+  mkDerivation = importutils "derivation" {
     lib = lib;
     when = when;
     fetch = fetch;
     mkDerivation = pkgs.stdenv.mkDerivation;
   };
-  mkLuarock = import /etc/nixos/utils/luarock.nix {
+  mkLuarock = importutils "luarock" {
     buildLuaPackage = pkgs.luajitPackages.buildLuaPackage;
     buildLuarocksPackage = pkgs.luajitPackages.buildLuarocksPackage;
     when = when;
@@ -67,22 +125,23 @@ let
     );
   neovim = {
     new = mkNeovim;
-    package = {
-      path =
-        rocks:
-        let
-          mkPath = p: "${p}/share/lua/5.1/?.lua;${p}/share/lua/5.1/?/init.lua";
-        in
-        utils.join ";" (map mkPath rocks);
-      cpath =
-        rocks:
-        let
-          mkPath = p: "${p}/lib/lua/5.1/?.so";
-        in
-        utils.join ";" (map mkPath rocks);
-    };
+    package.path =
+      rocks:
+      let
+        mkPath = p: "${p}/share/lua/5.1/?.lua;${p}/share/lua/5.1/?/init.lua";
+      in
+      utils.join ";" (map mkPath rocks);
+    package.cpath =
+      rocks:
+      let
+        mkPath = p: "${p}/lib/lua/5.1/?.so";
+      in
+      utils.join ";" (map mkPath rocks);
   };
+  nvim = neovim;
   make = {
+    option = lib.mkOption;
+    override = override;
     derivation = mkDerivation;
     luarock = mkLuarock;
     overlay = overlay;
@@ -97,7 +156,8 @@ let
         packages = map (name: pkgs.rPackages.${name}) deps;
       };
   };
-  gnome = import /etc/nixos/utils/gnome.nix {
+  mk = make;
+  gnome = importutils "gnome" {
     elemAt = builtins.elemAt;
     isPath = builtins.isPath;
     readFile = builtins.readFile;
@@ -149,8 +209,9 @@ let
           if cond value then value else null
         ) specs
       );
-    ok = cond: specs: lib.filterAttrs (_: v: cond v) specs;
-    exists = specs: when.ok (x: !isNull x) specs;
+    cond = cond: specs: lib.filterAttrs (_: v: cond v) specs;
+    condition = when.cond;
+    exists = specs: when.condition (x: !isNull x) specs;
   };
   optional = {
     list = lib.optional;
@@ -277,6 +338,7 @@ let
     get = builtins.getAttr;
     get' = lib.attrByPath;
     has' = lib.hasAttrByPath;
+    remove = removeAttrs;
   };
   is = {
     path = builtins.isPath;
@@ -306,6 +368,7 @@ let
     reduce = list.reduce;
     reverse = list.reverse;
     range = list.range;
+    types = lib.types;
 
     mkGnomeKeymap = gnome.keymap;
     mkGnomeKeymaps = gnome.keymaps;
@@ -314,18 +377,31 @@ let
     mkScriptOverlay = overlay.script;
     mkAppOverlay = overlay.app;
     mkNeovim = mkNeovim;
+    mkService = service.new;
+    mkOption = lib.mkOption;
 
     inherit is;
+    inherit
+      source
+      importutils
+      importpkg
+      importprogram
+      importservice
+      importpkgs
+      importprograms
+      importservices
+      system
+      ;
     inherit list attrs str;
     inherit user admin;
     inherit merge rmerge;
-    inherit neovim;
+    inherit neovim nvim;
     inherit service;
     inherit desktop;
     inherit packages override;
     inherit when optional;
     inherit fetch;
-    inherit make;
+    inherit make mk;
     inherit gnome;
     inherit gsub;
     inherit overlay;

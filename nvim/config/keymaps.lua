@@ -205,17 +205,27 @@ local make_opts = function(overrides)
 	return lib.dict.merge(overrides, Topts)
 end
 
---- Buffer directory specific mappings
-map("n", "<leader>>", buffer.fd, { desc = "Find files in buffer directory" })
-map("n", "<C-x>d/", buffer.live_grep_d, { desc = "Live grep in buffer directory" })
-map("n", "<C-x>dd", buffer.find_files_d, { desc = "Find files in buffer directory" })
-map("n", "<C-x>db", function()
-	local buf = buffer.current()
+local function buffer_dir()
+  local buf = buffer.current()
 	if buffer.is_file(buf) then
 		local dir = buffer.dirname(buf)
-		Tbuffers(make_opts({ cwd = dir }))
+    Tbuffers(make_opts({ cwd = dir }))
+  end
+end
+
+--- Buffer directory specific mappings
+map("n", "<leader>>", function()
+	local dir = buffer.dirname(0)
+	if fs.is_dir(dir) then
+		vim.cmd(":Neotree " .. dir)
 	end
-end, { desc = "Select buffers in buffer directory" })
+end, {
+	desc = "Find files in buffer directory",
+})
+map("n", "<C-x>d/", buffer.live_grep_d, { desc = "Live grep in buffer directory" })
+map("n", "<C-x>dd", buffer.find_files_d, { desc = "Find files in buffer directory" })
+map("n", "<C-x>db", buffer_dir, { desc = "Select buffers in buffer directory" })
+map("n", "<leader>;", buffer_dir, { desc = "Select buffers in buffer directory" })
 map("n", "<C-x>da", function()
 	local buf = buffer.current()
 	if buffer.is_file(buf) then
@@ -224,9 +234,7 @@ map("n", "<C-x>da", function()
 end, { desc = "Create a file at buffer directory" })
 
 --- Project-specific mappings
-map("n", "<leader>.", buffer.fdp, { desc = "Find files in buffer project" })
-map("n", "<C-x>p/", buffer.live_grep_p, { desc = "Live grep in buffer project directory" })
-map("n", "<C-x>pb", function()
+local project_buffers = function()
 	local buf = buffer.current()
 	if buffer.is_file(buf) then
 		local dir = buffer.find_project_dir(buf)
@@ -234,7 +242,16 @@ map("n", "<C-x>pb", function()
 			Tbuffers(make_opts({ cwd = dir }))
 		end
 	end
-end, { desc = "Select buffers in buffer directory" })
+end
+
+map("n", "<leader>.", function()
+	local proj = project.find(0)
+	vim.cmd(":botright Neotree " .. proj)
+end, { desc = "Find files in buffer project" })
+map("n", "<C-x>p/", buffer.live_grep_p, { desc = "Live grep in buffer project directory" })
+map("n", "<C-x>pb", project_buffers, { desc = "Select buffers in buffer project" })
+map("n", "<leader>,", project_buffers, { desc = "Select buffers in buffer project" })
+map("n", "<C-p>", project_buffers, { desc = "Select buffers in buffer project" })
 map("n", "<C-x>pa", function()
 	local buf = buffer.current()
 	if not buffer.is_file(buf) then
@@ -263,13 +280,13 @@ map("n", "<leader>hb", function()
 end, { desc = "Toggle light/dark background" })
 
 --- nixos specific keymaps
-split_map("n", "<C-x>no", ":e ~/.user/nixos", { desc = "Open ~/.user/nixos" })
-split_map("n", "<C-x>nu", ":e ~/.user", { desc = "Open ~/.user" })
-split_map("n", "<C-x>nn", ":e ~/.user/nvim", { desc = "Open ~/.user/nvim" })
-split_map("n", "<C-x>ns", ":e ~/.user/sway", { desc = "Open ~/.user/sway" })
-split_map("n", "<C-x>nf", ":e ~/.user/foot", { desc = "Open ~/.user/foot" })
-split_map("n", "<C-x>np", ":e ~/.user/nixos/pkgs", { desc = "Open ~/.user/nixos/pkgs" })
-split_map("n", "<C-x>nm", ":e ~/.user/nixos/systemd.nix", { desc = "Open ~/.user/nixos/systemd.nix" })
+split_map("n", "<C-x>no", ":Neotree ~/.user/nixos", { desc = "Open ~/.user/nixos" })
+split_map("n", "<C-x>nu", ":Neotree ~/.user", { desc = "Open ~/.user" })
+split_map("n", "<C-x>nn", ":Neotree ~/.user/nvim", { desc = "Open ~/.user/nvim" })
+split_map("n", "<C-x>ns", ":Neotree ~/.user/sway", { desc = "Open ~/.user/sway" })
+split_map("n", "<C-x>nf", ":Neotree ~/.user/foot", { desc = "Open ~/.user/foot" })
+split_map("n", "<C-x>np", ":Neotree ~/.user/nixos/pkgs", { desc = "Open ~/.user/nixos/pkgs" })
+split_map("n", "<C-x>nm", ":Neotree ~/.user/nixos/systemd.nix", { desc = "Open ~/.user/nixos/systemd.nix" })
 
 --- Navigate directory history
 map("n", "<BS>", function()

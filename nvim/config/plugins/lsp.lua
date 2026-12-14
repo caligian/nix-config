@@ -161,6 +161,9 @@ enable("r_language_server", {
 	cmd = { "R", "--no-echo", "-e", "languageserver::run()" },
 	filetypes = { "r", "rmd", "quarto" },
 	root_markers = { ".PROJECT" },
+  capabilities = {
+      completionProvider = false,
+  },
 	settings = {
 		r = {
 			lsp = {

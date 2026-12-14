@@ -12,50 +12,37 @@
 }:
 let
   user = "Kerambit";
-  utils = import /etc/nixos/utils.nix { inherit user pkgs lib; };
-  imports = [ "/etc/nixos/hardware-configuration.nix" ];
-  importModule =
-    name:
-    import "/etc/nixos/${name}.nix" {
-      inherit
-        utils
-        pkgs
-        config
-        lib
-        user
-        ;
-    };
-  qt = importModule "qt";
-  nixpkgs = importModule "nixpkgs";
-  services = importModule "services";
-  security = importModule "security";
-  fonts = importModule "fonts";
-  boot = importModule "boot";
-  xdg = importModule "xdg";
-  hardware = importModule "hardware";
-  networking = importModule "networking";
-  systemd = importModule "systemd";
-  programs = importModule "programs";
-  environment = importModule "environment";
-  userConfig = {
-    isNormalUser = true;
-    hashedPasswordFile = "/etc/secrets/${user}";
-    extraGroups = [
-      "wheel"
-      "network"
-      "video"
-      "sudo"
-      "i2c"
-    ];
-    packages = with pkgs; [ tree ];
+  utils = import /etc/nixos/utils.nix {
+    inherit
+      user
+      pkgs
+      lib
+      config
+      options
+      ;
   };
+  source = utils.source;
+  qt = source "qt" { };
+  nixpkgs = source "nixpkgs" { };
+  services = source "services" { };
+  security = source "security" { };
+  fonts = source "fonts" { };
+  boot = source "boot" { };
+  xdg = source "xdg" { };
+  hardware = source "hardware" { };
+  networking = source "networking" { };
+  systemd = source "systemd" { };
+  programs = source "programs" { };
+  environment = source "environment" { };
 in
 {
-  imports = imports;
+  imports = [ "/etc/nixos/hardware-configuration.nix" ];
 
   # Virtualization
-  virtualisation.waydroid.enable = false;
-  virtualisation.waydroid.package = pkgs.waydroid-nftables;
+  virtualisation = {
+    waydroid.enable = false;
+    waydroid.package = pkgs.waydroid-nftables;
+  };
 
   # Datetime settings
   time.timeZone = "Asia/Kolkata";
@@ -76,16 +63,22 @@ in
   };
 
   # User setup
-  users.users.${user} = userConfig;
+  users.users.${user} = {
+    isNormalUser = true;
+    hashedPasswordFile = "/etc/secrets/${user}";
+    extraGroups = [
+      "wheel"
+      "network"
+      "networkmanager"
+      "video"
+      "sudo"
+      "i2c"
+    ];
+    packages = with pkgs; [ tree ];
+  };
 
   # Nix settings
   nix = {
-    nixPath = options.nix.nixPath.default ++ [
-      "admin-nixos=/etc/nixos"
-      "admin-nixos-pkgs=/etc/nixos/pkgs"
-      "admin-nixos-programs=/etc/nixos/programs"
-      "admin-nixos-utils=/etc/nixos/utils"
-    ];
     gc = {
       automatic = true;
       dates = "weekly";
@@ -102,7 +95,7 @@ in
   powerManagement = {
     enable = true;
     cpuFreqGovernor = "schedutil";
-    cpufreq.min = 800000;
+    cpufreq.min = 1200000;
     cpufreq.max = 3800000;
   };
 

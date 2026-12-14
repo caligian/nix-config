@@ -1,22 +1,34 @@
-require('nvim-surround').setup {}
-require('nvim-autopairs').setup {
-    enabled = function(_)
-      return true
-    end,
-    disable_filetype = { "TelescopePrompt", "spectre_panel", "snacks_picker_input", "", "netrw" },
-    disable_in_macro = true,
-    disable_in_visualblock = false,
-    disable_in_replace_mode = true,
-    ignored_next_char = [=[[%w%%%'%[%"%.%`%$]]=],
-    enable_moveright = true,
-    enable_afterquote = true,
-    enable_check_bracket_line = true,
-    enable_bracket_in_quote = true,
-    enable_abbr = false,
-    break_undo = true,
-    check_ts = false,
-    map_cr = true,
-    map_bs = true,
-    map_c_h = false,
-    map_c_w = false,
-}
+require("nvim-surround").setup({})
+
+local npairs = require("nvim-autopairs")
+npairs.setup({
+	enabled = function(_)
+		return true
+	end,
+	disable_filetype = { "TelescopePrompt", "spectre_panel", "snacks_picker_input", "", "netrw" },
+	disable_in_macro = true,
+	disable_in_visualblock = false,
+	disable_in_replace_mode = true,
+	ignored_next_char = [=[[%w%%%'%[%"%.%`%$]]=],
+	enable_moveright = true,
+	enable_afterquote = true,
+	enable_check_bracket_line = true,
+	enable_bracket_in_quote = true,
+	enable_abbr = false,
+	break_undo = true,
+	check_ts = false,
+	map_cr = true,
+	map_bs = true,
+	map_c_h = false,
+	map_c_w = false,
+})
+
+for _, rule in pairs(npairs.get_rules("'")) do
+	rule:with_pair(function(opts)
+		if vim.bo.filetype == "r" then
+			if opts.line:match("^%s*#") then
+				return false
+			end
+		end
+	end)
+end

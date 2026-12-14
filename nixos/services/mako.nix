@@ -1,6 +1,7 @@
 {
   utils,
   pkgs,
+  ...
 }:
 utils.service.new "${pkgs.mako}/bin/mako" {
   Description = "Mako notification daemon";

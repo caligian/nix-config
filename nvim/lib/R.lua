@@ -155,7 +155,6 @@ function R.run_shiny_app()
 		end,
 	})
 	local path
-
 	if proj then
 		path = paste0(proj, "/R/app.R")
 		if is.file(path) then
@@ -182,8 +181,10 @@ R.snippets = {
     $3
   }
   ]],
-  ["@export"] = "#' @export",
-  ["@importFrom"] = "#' @importFrom ",
+  ["@export"] = [[
+  #' @export
+  $1 <- $2
+  ]],
 }
 
 nvim.defsnippets({

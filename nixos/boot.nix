@@ -15,8 +15,11 @@
     kernelParams = [
       "nohibernate"
       "iommu=pt"
+      "amd_pstate=active"
     ];
-    extraModprobeConfig = "";
+    extraModprobeConfig = ''
+      options ttm pages_limit=917504
+    '';
     initrd.kernelModules = [ ];
   };
 }

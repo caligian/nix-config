@@ -4,11 +4,11 @@
   ...
 }:
 let
-  importService = name: import /etc/nixos/services/${name}.nix { inherit utils pkgs; };
-  myServices = {
-    swayosd-server = importService "swayosd-server";
-    mako = importService "mako";
-  };
+  importservices = utils.importservices;
+  myServices = importservices [
+    "swayosd-server"
+    "mako"
+  ];
 in
 {
   systemd = {
@@ -33,7 +33,7 @@ in
     };
     tmpfiles.rules = [
       "L+ /opt/rocm - - - - ${pkgs.rocmPackages.clr}"
-      # "w /sys/devices/system/cpu/cpufreq/boost - - - - 1"
+      "w /sys/devices/system/cpu/cpufreq/boost - - - - 1"
     ];
   };
 }

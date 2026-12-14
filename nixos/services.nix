@@ -18,7 +18,7 @@
       desktopManager = {
         lxqt.enable = false;
         mate.enable = false;
-        xfce.enable = true;
+        xfce.enable = false;
       };
     };
     gnome = {

@@ -22,7 +22,6 @@ let
   PERL5LIB = "${ADMIN_LIB_DIR}/perl";
   PERLCRITICRC = "${root}/perlcriticrc";
   PERLTIDY = "${root}/perltidyrc";
-  DXVK_CONFIG = "dxgi.maxFrameRate = 60; d3d9.maxFrameRate = 60; dxgi.maxDeviceMemory = 1024; d3d9.maxAvailableMemory = 1024";
   R_LINTR_LINTER_FILE = "${root}/lintr";
   R_LIBS_USER = "${home}/R/library";
   R_USER_CACHE_DIR = "${home}/.cache/R";
@@ -38,6 +37,7 @@ let
     "${ADMIN_HOME}/.local/bin"
   ];
   GSK_RENDERER = "opengl";
+  PROTONPATH = "${pkgs.proton-ge-bin.steamcompattool}";
   XDG_DATA_DIRS = lib.mkAfter [ "${pkgs.neovim-unwrapped}/share" ];
   QT_QPA_PLATFORM = "wayland";
   QT_QPA_PLATFORMTHEME = "qt5ct";
@@ -77,6 +77,6 @@ in
   inherit PERL5LIB PERLCRITICRC PERLTIDY;
   inherit PYTHONPATH PYTHONIOENCODING;
   inherit R_LINTR_LINTER_FILE R_LIBS_USER R_USER_CACHE_DIR;
-  inherit DXVK_CONFIG;
+  inherit PROTONPATH;
   inherit LOCALE_ARCHIVE;
 }

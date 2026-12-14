@@ -23,4 +23,5 @@
   xfwm4-themes
   xfce4-settings
   xfce4-appfinder
+  easyeffects
 ])

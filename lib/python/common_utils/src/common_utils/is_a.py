@@ -1,27 +1,28 @@
 from __future__ import annotations
 
-import collections.abc as abc
 import inspect
 import re
 import types
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, MutableMapping
-from copy import copy
-from dataclasses import Field, dataclass
-from dataclasses import field as make_field
-from functools import partial
-from typing import (
+from collections.abc import (
     Any,
     Callable,
     Generator,
     Generic,
+    Iterable,
     Iterator,
     Literal,
+    Mapping,
+    MutableMapping,
     Sequence,
-    Set,
     TypeVar,
+    abc,
     overload,
 )
+from copy import copy
+from dataclasses import Field, dataclass
+from dataclasses import field as make_field
+from functools import partial
 
 T = TypeVar("T")
 R = TypeVar("R")
@@ -94,7 +95,7 @@ class ModuleMeta(type):
     def __call__(cls, *_args, **_kwargs):
         raise TypeError(
             "Attempting to call Module class",
-            dict(cls=cls, args=_args, kwargs=_kwargs),
+            {"cls": cls, "args": _args, "kwargs": _kwargs},
         )
 
     def __getitem__(cls, key: str) -> Any:
@@ -104,7 +105,7 @@ class ModuleMeta(type):
         setattr(cls, key, value)
 
     def __iter__(self) -> Iterator[str]:
-        return iter(x for x in self.__dict__.keys() if not x.startswith("__"))
+        return iter(x for x in self.__dict__ if not x.startswith("__"))
 
     def __contains__(self, key: str) -> bool:
         return key in iter(self)
@@ -182,7 +183,7 @@ def isa(x: Any, *ys: type, invert: bool = False) -> Any:
     ok = inherits(x, *ys, invert=True)
     if not ok:
         x_type = type(x)
-        context = dict(expected=ys, got=x_type, value=x, invert=invert)
+        context = {"expected": ys, "got": x_type, "value": x, "invert": invert}
         raise TypeError(ys, context)
 
     return x
@@ -220,7 +221,7 @@ def is_classmethod(x: Any, name: str):
 is_cmethod = is_classmethod
 
 
-def is_staticmethod(x: Any, name: str):
+def is_staticmethod(x: Any, name: str) -> bool:
     attr = getattr(x, name, None)
     return isinstance(attr, staticmethod)
 
@@ -234,15 +235,12 @@ def is_field(x: Any) -> bool:
 
 def is_method(x: Any, name: str) -> bool:
     attr = getattr(x, name, None)
+
     return (
-        True
-        if (
-            callable(attr)
-            and not is_classmethod(x, name)
-            and not is_staticmethod(x, name)
-            and not is_instancemethod(x, name)
-        )
-        else False
+        callable(attr)
+        and not is_classmethod(x, name)
+        and not is_staticmethod(x, name)
+        and not is_instancemethod(x, name)
     )
 
 
@@ -277,29 +275,21 @@ def is_classvar(x: Any, name: str) -> bool:
         return False
 
     cls = x.__class__
-    if not hasattr(cls, name):
-        return False
-    elif is_classmethod(x, name):
-        return False
-    elif is_staticmethod(x, name):
-        return False
-
-    return True
+    return (
+        (not hasattr(cls, name)) or is_classmethod(x, name) or is_staticmethod(x, name)
+    )
 
 
 def is_var(x: Any, name: str, is_local: bool = False) -> bool:
     if is_local:
         return name in x.__dict__
-    elif is_classmethod(x, name):
-        return False
-    elif is_staticmethod(x, name):
-        return False
-    elif is_instancemethod(x, name):
-        return False
-    elif not is_classvar(x, name):
-        return False
-    else:
-        return True
+
+    return (
+        is_classmethod(x, name)
+        or is_staticmethod(x, name)
+        or is_instancemethod(x, name)
+        or (not is_classvar(x, name))
+    )
 
 
 def is_generator(x: Any) -> bool:
@@ -334,20 +324,16 @@ def is_bool(x: Any) -> bool:
 
 
 def is_true(x: Any) -> bool:
-    return True if x else False
+    return not is_false(x)
 
 
 def is_false(x: Any) -> bool:
-    return False if x else True
+    return not x
 
 
-def is_na(x: Any, valid: tuple = tuple()) -> bool:
-    if x is None:
-        return True
-    elif x in valid:
-        return True
-    else:
-        return False
+def is_na(x: Any, valid: list | None = None) -> bool:
+    valid = [] if not valid else valid
+    return x is None or x in valid
 
 
 def is_class(cls: Any) -> bool:
@@ -429,10 +415,10 @@ def as_regex(
         return re.escape(x)
 
     if ignore_case:
-        flags += re.I
+        flags += re.IGNORECASE
 
     if multiline:
-        flags += re.M
+        flags += re.MULTILINE
 
     return re.compile(x, flags=flags)
 
@@ -492,7 +478,7 @@ class field(Module):
                 raise ValueError("default_factory= is missing")
             default = (default_factory() for _ in range(n))
         elif default is None:
-            default = tuple()
+            default = ()
         return make_field(default_factory=lambda: copy(default), **kwargs)
 
     @staticmethod
@@ -523,7 +509,7 @@ class field(Module):
         elif default:
             return make_field(default_factory=lambda: copy(default))
         else:
-            return make_field(default_factory=lambda: {}, **kwargs)
+            return make_field(default_factory=dict, **kwargs)
 
     @staticmethod
     def Namespace(default: Namespace | None = None, **kwargs) -> Field:

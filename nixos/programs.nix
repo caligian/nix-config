@@ -1,70 +1,41 @@
 {
-  user,
-  lib,
   pkgs,
-  config,
+  utils,
   ...
 }:
 let
-  utils = import /etc/nixos/utils.nix { inherit user pkgs lib; };
-  importProgram =
-    name:
-    import /etc/nixos/programs/${name}.nix {
-      inherit
-        utils
-        lib
-        pkgs
-        config
-        ;
-    };
-  importPrograms =
-    names:
-    builtins.listToAttrs (
-      map (name: {
-        name = name;
-        value = importProgram name;
-      }) names
-    );
+  importprograms = utils.importprograms;
 in
 {
   programs = {
-    ssh = {
-      startAgent = false;
+    fzf = {
+      keybindings = true;
+      fuzzyCompletion = true;
     };
-    gamemode = {
-      enable = true;
-      enableRenice = true;
-      settings = {
-        general = {
-          renice = 10;
-        };
-        custom = {
-          start = "${pkgs.power-profiles-daemon}/bin/powerprofilesctl set performance";
-          end = "${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced";
-        };
-      };
-    };
-    steam.enable = false;
     gpaste.enable = true;
     firefox.enable = true;
-    chromium.enable = true;
     appimage.enable = true;
-    nm-applet.enable = true;
+    nm-applet.enable = false;
     direnv = {
       enable = false;
       nix-direnv.enable = true;
     };
     gamescope = {
       enable = true;
-      capSysNice = false;
+      capSysNice = true;
     };
     steam = {
       gamescopeSession.enable = true;
+      extraCompatPackages = with pkgs; [
+        proton-ge-bin
+      ];
     };
   }
-  // (importPrograms [
+  // importprograms [
     "tmux"
     "nix-ld"
     "dconf"
-  ]);
+    "bash"
+    "gamemode"
+  ];
 }

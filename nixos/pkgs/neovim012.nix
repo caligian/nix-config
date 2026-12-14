@@ -6,16 +6,18 @@
   ...
 }:
 let
-  packages = import /etc/nixos/pkgs/neovim/packages.nix {
-    inherit pkgs lib;
+  importpkg = utils.importpkg;
+  importmodule = name: funs: import /etc/nixos/pkgs/${name}.nix funs;
+  rPkgs = importpkg "r" {};
+  packages = importmodule "neovim/packages" {
+    inherit pkgs lib rPkgs;
     mkDerivation = utils.mkDerivation;
-    rPkgs = import /etc/nixos/pkgs/r.nix { inherit pkgs; };
   };
   rnvim = lib.last packages;
-  plugins = import /etc/nixos/pkgs/neovim/plugins.nix {
+  plugins = importmodule "neovim/plugins" {
     vimPlugins = pkgs.vimPlugins;
   };
-  luarocks = import /etc/nixos/pkgs/neovim/luarocks.nix {
+  luarocks = importmodule "neovim/luarocks" {
     luajitPackages = pkgs.luajitPackages;
     mkLuarock = utils.mkLuarock;
     override = utils.override;

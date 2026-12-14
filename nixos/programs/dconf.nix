@@ -83,6 +83,7 @@ in
         };
         "org/gnome/shell" = {
           overview-on-all-monitors = true;
+          disable-user-extensions = false;
           dynamic-workspaces = false;
         };
         "org/gnome/mutter" = {

@@ -11,11 +11,12 @@
       };
       hinting = {
         enable = true;
-        style = "slight";
-        autohint = false;
+        style = "full";
+        autohint = true;
       };
       defaultFonts = {
         monospace = [
+          "UbuntuMono Nerd Font"
           "UbuntuMono Nerd Font"
           "Hack Nerd Font"
           "LiberationMono Nerd Font"
@@ -24,15 +25,28 @@
         ];
       };
     };
-    packages = with pkgs; [
-      cantarell-fonts # GNOME default font
-      dejavu_fonts
-      font-awesome
-      inconsolata
-      inconsolata-lgc
-      nerd-fonts.hack
-      nerd-fonts.liberation
-      nerd-fonts.ubuntu
-    ];
+    packages =
+      (with pkgs; [
+        cantarell-fonts # GNOME default font
+        dejavu_fonts
+        font-awesome
+        inconsolata
+        inconsolata-lgc
+
+      ])
+      ++ (with pkgs.nerd-fonts; [
+        hack
+        liberation
+        ubuntu
+        zed-mono
+        hasklug
+        cousine
+        lilex
+        monaspace
+        geist-mono
+        roboto-mono
+        symbols-only
+        iosevka-term
+      ]);
   };
 }

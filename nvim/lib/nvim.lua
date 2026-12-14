@@ -258,7 +258,7 @@ function nvim.setup()
 
 	mkcommand("EvalRegion", function()
 		nvim.eval.region()
-	end, { nargs = 0 })
+	end, { nargs = 0, range = true })
 
 	mkcommand("EvalFile", function(args)
 		nvim.eval.file(args.args)

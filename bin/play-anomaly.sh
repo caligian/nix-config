@@ -5,11 +5,15 @@ set -euo pipefail
 src="$HOME/Games/anomaly/MO2"
 dxvk="$ADMIN_DIR/dxvk-profiles/anomaly/dxvk.conf"
 
-[[ ! -d $src ]] && echo "STALKER Anomaly is not installed at $src" && exit 1
+if [[ ! -d $src ]]; then
+  echo "STALKER Anomaly is not installed at $src"
+  exit 1
+fi
 
 (
   cd "$src"
-  DXVK_CONFIG="$dxvk" play-retro ModOrganizer.exe
+  cp "$dxvk" "$src/"
+  WINEPREFIX="$src/.wine" GAMEID="umu-0"  gamemoderun gamescope -H 1080 -W 1920 -h 768 -w 1366 -f -r 59.94 umu-run ModOrganizer.exe
 )
 
 pwd

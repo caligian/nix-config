@@ -1,7 +1,7 @@
 return function(ft)
-  require("lib.buffer")
-  local lib = require("lib.R")
-  local R = lib.R
+	require("lib.buffer")
+	local lib = require("lib.R")
+	local R = lib.R
 
 	---@cast ft filetype
 	ft:set_opts({ shiftwidth = 2, tabstop = 2, expandtab = true })
@@ -43,8 +43,12 @@ return function(ft)
 	end, "R.nvim: Send buffer")
 
 	ft:map({ "n", "i" }, "<C-l>", function()
-		require("r.send").cmd("devtools::load_all()")
-	end, { desc = "devtools::load_all()" })
+		require("r.send").cmd("devtools::load_all()\ndevtools::document()")
+	end, { desc = "devtools::load_all() && devtools::document()" })
+
+	ft:map({ "n", "i" }, "<C-c><C-c>", function()
+		require("r.send").cmd("")
+	end, { desc = "<C-c>" })
 
 	ft:map("n", "<leader>r.", function()
 		require("r.send").cmd('setwd("' .. vim.fn.getcwd():gsub("\\", "/") .. '")')
@@ -54,4 +58,9 @@ return function(ft)
 	ft:map({ "n", "i" }, "<C-M-b>", R.goto_prev_fn, { desc = "Goto previous function definition" })
 	ft:map({ "n", "i" }, "<M-f>", R.goto_next_var, { desc = "Goto previous definition" })
 	ft:map({ "n", "i" }, "<M-b>", R.goto_prev_var, { desc = "Goto next definition" })
+	ft:on(function(buf, _)
+		pcall(function()
+			vim.keymap.del("i", "\\", { buffer = buf })
+		end)
+	end)
 end
