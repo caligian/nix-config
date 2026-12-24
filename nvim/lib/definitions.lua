@@ -88,7 +88,7 @@ for key, value in pairs(package.user.config.buf_opts or {}) do
 end
 
 if vim.g.neovide then
-	vim.o.guifont = "Hack Nerd Font Mono:h11"
+	vim.o.guifont = "GeistMono Nerd Font:h13"
 	vim.o.linespace = 2
 	vim.g.neovide_scale_factor = 1.0
 	vim.g.neovide_padding_top = 0

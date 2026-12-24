@@ -46,5 +46,6 @@ let
     };
 in
 {
-  inherit keymap keymaps;
+  make-gnome-keymap = keymap;
+  make-gnome-keymaps = keymaps;
 }

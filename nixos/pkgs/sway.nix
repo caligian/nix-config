@@ -10,7 +10,7 @@ let
       systemctl --user start pipewire pipewire-media-session xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk
     '';
   };
-  waybarConfigDir = path.dir.waybar;
+  waybarConfigDir = path.dir-waybar;
   waybarStyleCss = "${waybarConfigDir}/style.css";
   waybarConfig = "${waybarConfigDir}/config.jsonc";
   sway-waybar = pkgs.writeTextFile {

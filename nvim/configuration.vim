@@ -22,10 +22,8 @@ function! DeleteBufferWindowIfPossible()
     return
   endif
 
-  " Delete the buffer (it auto-closes windows)
   silent! execute "bdelete! " . bufnum
 
-  " If we ended up with an empty tab (shouldn't happen with bdelete)
   if winnr('$') == 0 && tab_count > 1
     tabclose
   endif
@@ -41,48 +39,41 @@ function! DeleteBlankBuffers()
 endfunction
 
 set mouse=a
-set sw=4
-set tabstop=4
-set sts=4
+set sw=2
+set tabstop=2
+set sts=2
 set expandtab
 set autoindent
 set number
 set relativenumber
 
-let mapleader = " "
-
 aunmenu PopUp
 
 au TextYankPost * silent! lua vim.hl.on_yank {higroup='Visual', timeout=100}
 au FileType r,vim,lua,nix,sh,bash,tex,latex,zsh set sw=2 tabstop=2 sts=2 expandtab
+au FileType r,vim,lua,nix,sh,bash,tex,latex,zsh set sw=2 tabstop=2 sts=2 expandtab
+au FileType python set sw=4 tabstop=4 sts=4 expandtab
 au FileType text set textwidth=72
 au FileType help noremap <buffer> Q :call HideWindowIfPossible()<CR>
 au FileType help noremap <buffer> q :call DeleteBufferWindowIfPossible()<CR>
-au FileType netrw execute 'cd ' . expand('%:p')
-au BufEnter * if &filetype == 'netrw' | execute 'cd ' . expand('%:p') | endif
 
 nnoremap <C-Up> :resize +5 <CR>
 nnoremap <C-Down> :resize -5 <CR>
 nnoremap <C-Left> :vertical resize -5 <CR>
 nnoremap <C-Right> :vertical resize +5 <CR>
 
-nnoremap <leader>bk :call HideWindowIfPossible()<CR>
-nnoremap <leader>bQ :bwipeout %<CR>
-nnoremap <leader>bq :call DeleteBufferWindowIfPossible()<CR>
-nnoremap <leader>bn :bnext<CR>
-nnoremap <leader>bp :bprev<CR>
-nnoremap <leader>bv :! cat % <bar> wl-copy<CR>
-
-nnoremap <leader>fs :w<CR>
-nnoremap <leader>fv :w <bar> luafile %<CR>
-nnoremap <leader>fV :w <bar> source %<CR>
-nnoremap <leader>f. :e .<CR>
-
+nnoremap <Space>bk :call HideWindowIfPossible()<CR>
+nnoremap <Space>bQ :bwipeout %<CR>
+nnoremap <Space>bq :call DeleteBufferWindowIfPossible()<CR>
+nnoremap <Space>bn :bnext<CR>
+nnoremap <Space>bp :bprev<CR>
+nnoremap <Space>bv :! cat % <bar> wl-copy<CR>
+nnoremap <Space>fs :w<CR>
+nnoremap <Space>fv :w <bar> luafile %<CR>
+nnoremap <Space>fV :w <bar> source %<CR>
 nnoremap <C-g> :noh <CR>
-
 nnoremap <M-.> :
 vnoremap <M-.> :
-
 nnoremap <M-!> :!
 
 nnoremap <RightMouse> <Nop>

@@ -18,5 +18,6 @@
     chemfig
     footmisc
     titlesec
+    needspace
   ]
 ))

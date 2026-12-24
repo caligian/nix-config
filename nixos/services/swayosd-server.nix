@@ -3,7 +3,7 @@
   pkgs,
   ...
 }:
-utils.mkService "${pkgs.swayosd}/bin/swayosd-server" {
+utils.make-service "${pkgs.swayosd}/bin/swayosd-server" {
   Description = "SwayOSD server";
   PartOf = [ "graphical-session.target" ];
   After = [ "graphical-session.target" ];

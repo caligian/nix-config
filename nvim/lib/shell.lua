@@ -363,10 +363,10 @@ function shell.setup_keymaps()
     kbd.map(mode, lhs, func, opts)
   end
   local nmap = function(lhs, func, opts)
-    map('n', '<leader>' .. lhs, func, opts)
+    map('n', '<Space>' .. lhs, func, opts)
   end
   local vmap = function(lhs, func, opts)
-    map('v', '<leader>' .. lhs, func, opts)
+    map('v', '<Space>' .. lhs, func, opts)
   end
 
   nmap('<enter><enter>', 'start', { desc = 'Start workspace terminal' })
@@ -399,10 +399,10 @@ function shell.setup_keymaps()
     kbd.map(mode, lhs, func, opts)
   end
   nmap = function(lhs, func, opts)
-    map('n', '<leader>' .. lhs, func, opts)
+    map('n', '<Space>' .. lhs, func, opts)
   end
   vmap = function(lhs, func, opts)
-    map('v', '<leader>' .. lhs, func, opts)
+    map('v', '<Space>' .. lhs, func, opts)
   end
 
   nmap('xx', 'start', { desc = 'Start workspace terminal' })

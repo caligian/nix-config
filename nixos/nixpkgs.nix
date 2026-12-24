@@ -1,6 +1,6 @@
 { utils, ... }:
 let
-  mkScriptOverlay = utils.make.overlay.script;
+  make-overlay-script = utils.make-overlay-script;
 in
 {
   nixpkgs = {
@@ -12,8 +12,8 @@ in
       allowUnfree = true;
     };
     overlays = [
-      (mkScriptOverlay "pysubstitute" "python3" "substitute.py")
-      (mkScriptOverlay "project-init-R" "Rscript" "project-init-R.R")
+      (make-overlay-script "pysubstitute" "python3" "substitute.py")
+      (make-overlay-script "project-init-R" "Rscript" "project-init-R.R")
     ];
   };
 }

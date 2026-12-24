@@ -1,8 +1,11 @@
 {
   buildLuaPackage,
-  fetch,
-  when,
+  fetch-github,
+  fetch-url,
   buildLuarocksPackage,
+  is-null,
+  attr-rename,
+  attr-omit-null,
 }:
 name:
 {
@@ -12,48 +15,56 @@ name:
   commit,
   hash,
   rockspec ? null,
-  requires ? [ ],
-  deps ? [ ],
-  propagate ? [ ],
-  pre ? null,
-  post ? null,
-  install ? null,
-  patch ? null,
+  deps ? {
+    native = [ ];
+    propagated = [ ];
+    build = [ ];
+  },
+  phase ? {
+    install = null;
+    patch = null;
+    fixup = null;
+    fixup-pre = null;
+    fixup-post = null;
+  },
   submodules ? true,
   build ? true,
 }:
-if isNull rockspec then
+if is-null rockspec then
   buildLuaPackage (
     {
       pname = name;
       version = version;
-      src = fetch.github owner repo {
+      src = fetch-github owner repo {
         inherit
           commit
           hash
           submodules
           ;
       };
-      nativeBuildInputs = requires;
-      buildInputs = deps;
-      propagatedBuildInputs = propagate;
+      nativeBuildInputs = deps.native;
+      buildInputs = deps.build;
+      propagatedBuildInputs = deps.propagated;
       dontBuild = !build;
     }
-    // when.exists {
-      installPhase = install;
-      patchPhase = patch;
-      postFixup = post;
-      preFixup = pre;
-    }
+    // attr-omit-null (
+      attr-rename {
+        installPhase = "install";
+        patchPhase = "patch";
+        postFixup = "fixup-post";
+        preFixup = "fixup-pre";
+      } phase
+    )
   )
 else if
-  builtins.any (x: !(isNull x)) [
-    install
-    patch
-    pre
+  builtins.any (x: !(is-null x)) [
+    phase.install
+    phase.patch
+    phase.fixup-pre
+    phase.fixup-post
   ]
 then
-  throw "make.luarock: install/patch/pre cannot be used with rockspec (got '${name}')"
+  throw "make-luarock: install/patch/pre cannot be used with rockspec (got '${name}')"
 else
   let
     rockUrl = rockspec.url or "mirror://luarocks/${name}-${version}.rockspec";
@@ -63,17 +74,17 @@ else
     {
       pname = name;
       version = version;
-      src = fetch.github owner repo {
+      src = fetch-github owner repo {
         inherit
           commit
           hash
           submodules
           ;
       };
-      knownRockspec = (fetch.url rockUrl rockHash).outPath;
-      nativeBuildInputs = requires;
-      buildInputs = deps;
-      propagatedBuildInputs = propagate;
+      knownRockspec = (fetch-url rockUrl rockHash).outPath;
+      nativeBuildInputs = deps.native;
+      buildInputs = deps.build;
+      propagatedBuildInputs = deps.propagated;
     }
-    // when.exists { postFixup = post; }
+    // attr-omit-null (attr-rename { postFixup = "fixup-post"; } phase)
   )

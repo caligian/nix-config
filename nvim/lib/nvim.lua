@@ -278,8 +278,48 @@ function nvim.setup()
 	kbd("n", "<C-x>ef", ":EvalFile ", { desc = "Eval file" })
 end
 
+---@class nvim.touch.opts
+---@field split "split" | "vsplit" | "tab" | "s" | "v" | "t"
+---@field post fun(buf: integer)
+
 ---@param dir? str
-function nvim.touch(dir)
+---@param opts? nvim.touch.opts
+function nvim.touch(dir, opts)
+	opts = opts or {}
+	local direction = opts.split
+	local tabnew = direction == "tab" or direction == "t"
+	local below = direction == "s" or direction == "split"
+	local right = direction == "v" or direction == "vsplit"
+	local post = opts.post
+	local function open_and_split(dst)
+		local src = buffer.current()
+		if tabnew then
+			vim.cmd("tabnew")
+		elseif below then
+			vim.cmd("split | wincmd j")
+		elseif right then
+			vim.cmd("vsplit | wincmd l")
+		else
+			vim.cmd("split | wincmd j")
+		end
+
+		src = vim.fn.bufwinid(src)
+		local now = vim.fn.bufwinid(buffer.current())
+		local retries = 11
+		local delay = 100
+
+		while retries > 0 and src ~= now do
+			vim.wait(delay)
+			retries = retries - 1
+			delay = delay + (delay * 0.5)
+		end
+
+		vim.cmd(":e " .. dst)
+		if post then
+			post(now)
+		end
+	end
+
 	if not dir then
 		local bufname = vim.fn.bufname()
 		if not fs.is_file(bufname) then
@@ -292,29 +332,69 @@ function nvim.touch(dir)
 	local cmd = vim.cmd
 	local prompt = paste0(dir:gsub(os.getenv("HOME"), "~"), "/{PATH} > ")
 	local input = vim.ui.input
-	local opts = { prompt = prompt, scope = "buffer" }
+	local input_opts = { prompt = prompt, scope = "buffer" }
 
-	input(opts, function(str)
-		if not str or #str == 0 then
-			print("No directory provided")
-			return
+	input(input_opts, function(str)
+		local ok, msg = pcall(function()
+			if not str or #str == 0 then
+				print("No filename provided")
+				return
+			end
+
+			local new_file = fs.join(dir, str)
+			local is_dir = new_file:sub(#new_file, #new_file) == "/"
+
+			if not is_dir then
+				local new_buf = vim.fn.bufadd(new_file)
+				buffer.set_opt(new_buf, "buflisted", true)
+			else
+				cmd(string.format(':! mkdir -p "%s"', new_file))
+			end
+
+			cmd(paste0("chdir ", dir))
+			open_and_split(new_file)
+		end)
+
+		if not ok then
+			printf("Could not make new file at directory %s:\n%s", dir, msg)
 		end
-
-		local new_file = fs.join(dir, str)
-		local is_dir = new_file:sub(#new_file, #new_file) == "/"
-
-		if not is_dir then
-			local new_buf = vim.fn.bufadd(new_file)
-			buffer.set_opt(new_buf, "buflisted", true)
-		else
-			cmd(string.format(':! mkdir -p "%s"', new_file))
-		end
-
-		cmd(":tabnew")
-		cmd(paste0(":e ", new_file))
-		cmd(paste0("chdir ", dir))
 	end)
 end
+
+---@class nvim.touch_in_project.opts : nvim.touch.opts
+---@field default (fun(buf: int): string) (default: return buffer directory)
+
+---@param buf integer
+---@param opts? nvim.touch_in_project.opts
+function nvim.touch_in_project(buf, opts)
+	opts = opts or {}
+	buf = buf or buffer.current()
+	local dir = vim.fs.root(buf, { ".PROJECT" })
+	dir = dir or (opts.default and opts.default(buf)) or buffer.dirname(buf)
+
+	if dir then
+		nvim.touch(dir, opts)
+	else
+		printf("Could not find any working directory for buffer [%d] %s", buf, buffer.get_name(buf))
+	end
+end
+
+---@param buf integer
+---@param opts? nvim.touch.opts
+function nvim.touch_in_dir(buf, opts)
+	buf = buf or buffer.current()
+	opts = opts or {}
+	local dir = buffer.dirname(buf)
+
+	if dir then
+		nvim.touch(dir, opts)
+	else
+		printf("Could not find any working directory for buffer [%d] %s", buf, buffer.get_name(buf))
+	end
+end
+
+nvim.dtouch = nvim.touch_in_dir
+nvim.ptouch = nvim.touch_in_project
 
 function nvim.cabbrev(cmd, abbrev)
 	vim.cmd(paste0(":cnoreabbr ", abbrev, " ", cmd))

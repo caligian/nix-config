@@ -14,7 +14,9 @@ local nvim = lib.nvim
 local buffer = lib.buffer
 local bufcall = vim.api.nvim_buf_call
 local wipeout = function(buf)
-	vim.api.nvim_buf_delete(buf, { force = true })
+	if vim.api.nvim_buf_is_valid(buf) then
+		vim.api.nvim_buf_delete(buf, { force = true })
+	end
 end
 
 ---@alias terminal.cmd.cond string|string[]|(fun(args: terminal.cmd.args): boolean)
@@ -35,6 +37,7 @@ end
 ---@field id? integer
 ---@field pid? integer
 ---@field buffer? integer
+---@field stopped? boolean
 ---@field new fun(cwd?: string, cmd?: terminal.cmd): terminal
 local terminal = class("terminal")
 
@@ -91,8 +94,8 @@ end
 function terminal:send(s)
 	if self:is_stopped() then
 		return false
-	elseif not s then
-		return true
+  elseif is.na(s) then
+    return true
 	end
 
 	s = is.table(s) and table.concat(s, "\n") or s
@@ -106,10 +109,9 @@ end
 ---@return boolean
 function terminal:send_region(bufnr)
 	bufnr = bufnr or vim.fn.bufnr()
-	local region = vim.api.nvim_buf_call(bufnr, function()
+	return self:send(vim.api.nvim_buf_call(bufnr, function()
 		return nvim.region(false)
-	end)
-	return self:send(region)
+	end))
 end
 
 ---@param bufnr? integer (default: current buffer)
@@ -145,66 +147,66 @@ function terminal:send_ctrl_d()
 	return self:send("")
 end
 
+local function is_job_stopped(id)
+	if not id then
+		return true
+	else
+		return jobstop(id) == 0
+	end
+end
+
+local function delete_terminal(self, id, pid, buf)
+	if is_job_stopped(id) then
+		vim.schedule(function()
+			by_id[id] = nil
+			by_pid[pid] = nil
+			self.id = nil
+			self.pid = nil
+			self.buffer = nil
+			self.stopped = true
+			printf("Stopped terminal for directory %s", self.display_cwd)
+			wipeout(buf)
+		end)
+	end
+end
+
+local function wait_for_job_stop(self, timeout, retries)
+	if is_job_stopped(self.id) then
+		delete_terminal(self, self.id, self.pid, self.buffer)
+	end
+
+	local id, pid, buf
+	id = self.id
+	pid = self.pid
+	buf = self.buffer
+
+	while retries > 0 and not self.stopped do
+		retries = retries - 1
+		delete_terminal(self, id, pid, buf)
+
+		if self.stopped then
+			return true
+		else
+			vim.wait(timeout)
+		end
+	end
+
+	return is_job_stopped(self.id)
+end
+
 ---@param timeout? integer (default: 500ms)
 ---@param retries? integer (default: 5)
----@return boolean
 function terminal:stop(timeout, retries)
 	timeout = timeout or 300
 	retries = retries or 5
 
 	if not self:is_running() then
-		return false
+		return
 	end
 
-	local function is_job_stopped(id)
-		local status = jobstop(id)
-		if status == 0 then
-			return true
-		else
-			return false
-		end
-	end
-
-	local function wait_for_job_stop(id)
-		while not is_job_stopped(id) and retries ~= 0 do
-			vim.wait(timeout)
-			retries = retries - 1
-		end
-
-		return is_job_stopped(id)
-	end
-
-	local function stop()
-		if not self.id then
-			return true
-		end
-
-		vim.schedule(function()
-			pcall(function()
-				local id = self.id
-				local buf = self.buffer
-				wait_for_job_stop(id, timeout)
-				wipeout(buf)
-				self.id = nil
-				self.pid = nil
-				self.buffer = nil
-				printf("Stopped terminal for workspace %s", self.display_cwd)
-			end)
-		end)
-
-		if not self.id then
-			return true
-		end
-	end
-
-	vim.wait(timeout, stop)
-
-	while self.id ~= nil or retries ~= 0 do
-		vim.wait(timeout, stop)
-		retries = retries - 1
-	end
-
-	return self.id == nil
+	pcall(function()
+		wait_for_job_stop(self, timeout, retries)
+	end)
 end
 
 ---@param timeout? integer
@@ -233,13 +235,14 @@ end
 function terminal:get_exit_status()
 	if not self.id then
 		return false
-	else
-		local status = self:get_status_code()
-		if status < 0 then
-			return false
-		end
-		return status
 	end
+
+	local status = self:get_status_code()
+	if type(status) ~= "number" or status < 0 then
+		return false
+	end
+
+	return status
 end
 
 ---Return a nix-shell command depending on whether ./shell.nix | $HOME/shell.nix exists
@@ -307,13 +310,6 @@ function terminal:open()
 	local map = vim.keymap.set
 	local id = bufcall(termbufnr, function()
 		local buf = buffer.current()
-		vim.api.nvim_create_autocmd("TermClose", {
-			buffer = buf,
-			callback = function()
-				self:stop()
-			end,
-		})
-
 		vim.api.nvim_create_autocmd("TermOpen", {
 			buffer = buf,
 			callback = function(args)
@@ -325,14 +321,9 @@ function terminal:open()
 					set("relativenumber", false, { win = winid })
 				end
 
-				set("modifiable", true, { buf = args.buf })
-				set("buflisted", false, { buf = args.buf })
 				set("modified", false, { buf = args.buf })
-
-				vim.bo.modified = false
 			end,
 		})
-
 		return self:start_job()
 	end)
 
@@ -344,7 +335,6 @@ function terminal:open()
 	local cmd = self.cmd
 
 	map({ "n" }, "q", ":call HideWindowIfPossible()<CR>", { desc = "Hide buffer", buffer = termbufnr })
-
 	map({ "n" }, "Q", function()
 		self:stop()
 	end, { desc = "Kill terminal and delete buffer", buffer = termbufnr })
@@ -363,9 +353,9 @@ function terminal:open()
 	self:send(cmd)
 
 	if cmd then
-		printf("Started terminal [%s] in workspace %s", cmd, self.display_cwd)
+		printf("Started terminal [%s] in directory %s", cmd, self.display_cwd)
 	else
-		printf("Started terminal in workspace %s", self.display_cwd)
+		printf("Started terminal in directory %s", self.display_cwd)
 	end
 
 	return self.id
@@ -411,8 +401,8 @@ function terminal:split(direction, resize)
 	elseif self.buffer then
 		buffer.split(vim.fn.bufnr(), direction)
 		vim.cmd("b " .. self.buffer)
-    vim.wo.relativenumber = false
-    vim.wo.number = false
+		vim.wo.relativenumber = false
+		vim.wo.number = false
 
 		if resize then
 			buffer.resize(self.buffer, direction, resize)
@@ -494,3 +484,4 @@ end
 
 terminal.show = terminal.split
 package.user.lib.terminal = terminal
+return lib

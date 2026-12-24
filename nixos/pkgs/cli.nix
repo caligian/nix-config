@@ -78,4 +78,6 @@
   ddcutil
   ddcui
   feh
+  btop
+  img2pdf
 ])

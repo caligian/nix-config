@@ -13,7 +13,9 @@ fi
 (
   cd "$src"
   cp "$dxvk" "$src/"
-  WINEPREFIX="$src/.wine" GAMEID="umu-0"  gamemoderun gamescope -H 1080 -W 1920 -h 768 -w 1366 -f -r 59.94 umu-run ModOrganizer.exe
+  WINEPREFIX=$src/.wine gamemoderun \
+    gamescope -H 1080 -W 1920 -h 768 -w 1366 -r 59.94\
+    umu-run ModOrganizer.exe
 )
 
 pwd

@@ -1,34 +1,69 @@
 {
-  assertMsg,
-  isList,
-  length,
-  isString,
-  isAttrs,
-  elemAt,
+  attr-rm,
+  attr-rename,
+  attr-omit-null,
   makeDesktopItem,
-  mapAttrsToList,
-  toPretty,
 }:
+name: { Name, ... }@specs:
 let
-  checkSpec =
-    f: id: spec:
-    assert assertMsg
-      (isList spec && length spec == 2 && isString (elemAt spec 0) && isAttrs (elemAt spec 1))
-      "desktop spec '${id}' must be [ \"exec\" { ... } ] (use { } for no extras), got: ${toPretty { } spec}";
-    f id (elemAt spec 0) (elemAt spec 1);
-  mkDesktopEntry =
-    id: exec: spec:
-    makeDesktopItem (
-      {
-        name = id;
-        desktopName = id;
-        inherit exec;
-      }
-      // spec
-    );
-  mkDesktopEntries = specs: mapAttrsToList (checkSpec mkDesktopEntry) specs;
+  rest-args = attr-rm [
+    "Type"
+    "Version"
+    "Name"
+    "GenericName"
+    "NoDisplay"
+    "Comment"
+    "Icon"
+    "OnlyShowIn"
+    "NotShowIn"
+    "DBusActivatable"
+    "TryExec"
+    "Exec"
+    "Path"
+    "Terminal"
+    "Actions"
+    "MimeType"
+    "Categories"
+    "Implements"
+    "Keywords"
+    "StartupNotify"
+    "StartupWMClass"
+    "URL"
+    "PrefersNonDefaultGPU"
+    "SingleMainWindow"
+  ] specs;
 in
-{
-  entry = mkDesktopEntry;
-  entries = mkDesktopEntries;
+makeDesktopItem {
+  inherit name;
+  desktopName = Name;
 }
+// (
+  attr-omit-null (
+    attr-rename {
+      type = "Type";
+      version = "Version";
+      genericName = "GenericName";
+      noDisplay = "NoDisplay";
+      comment = "Comment";
+      icon = "Icon";
+      onlyShowIn = "OnlyShowIn";
+      notShowIn = "NotShowIn";
+      dbusActivable = "DBusActivatable";
+      tryExec = "TryExec";
+      exec = "Exec";
+      path = "Path";
+      terminal = "Terminal";
+      actions = "Actions";
+      mimeTypes = "MimeType";
+      categories = "Categories";
+      implements = "Implements";
+      keywords = "Keywords";
+      startupNotify = "StartupNotify";
+      startupWMClass = "StartupWMClass";
+      url = "URL";
+      preferNonDefaultGPU = "PrefersNonDefaultGPU";
+      singleMainWindow = "SingleMainWindow";
+    } specs
+  )
+  // rest-args
+)

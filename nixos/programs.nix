@@ -3,9 +3,6 @@
   utils,
   ...
 }:
-let
-  importprograms = utils.importprograms;
-in
 {
   programs = {
     fzf = {
@@ -31,7 +28,7 @@ in
       ];
     };
   }
-  // importprograms [
+  // utils.require-programs [
     "tmux"
     "nix-ld"
     "dconf"

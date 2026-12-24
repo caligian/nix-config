@@ -204,8 +204,8 @@ return function(ft)
   ft:map({ 'i', 'v', 'n' }, '<M-a>', tex.cmd_goto_prev_env, { desc = 'Goto prev env' })
   ft:map({ 'i', 'v', 'n' }, "<M-f>", tex.cmd_goto_next_item, { desc = 'Goto next item' })
   ft:map({ 'i', 'v', 'n' }, '<M-b>', tex.cmd_goto_prev_item, { desc = 'Goto prev item' })
-  ft:map('n', '<leader>cp', tex.cmd_compile, { desc = 'Create PDF' })
-  ft:map('n', '<leader>co', tex.cmd_open, { desc = "Open PDF" })
-  ft:map('n', '<leader>cr', tex.cmd_clear, { desc = 'Clear everything except .bib and .tex' })
+  ft:map('n', '<Space>cp', tex.cmd_compile, { desc = 'Create PDF' })
+  ft:map('n', '<Space>co', tex.cmd_open, { desc = "Open PDF" })
+  ft:map('n', '<Space>cr', tex.cmd_clear, { desc = 'Clear everything except .bib and .tex' })
   ft.utils = tex
 end

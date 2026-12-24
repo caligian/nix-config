@@ -3,7 +3,7 @@
   pkgs,
   ...
 }:
-utils.service.new "${pkgs.mako}/bin/mako" {
+utils.make-service "${pkgs.mako}/bin/mako" {
   Description = "Mako notification daemon";
   PartOf = [ "graphical-session.target" ];
   After = [ "graphical-session.target" ];

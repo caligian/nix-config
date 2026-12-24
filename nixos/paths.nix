@@ -1,33 +1,16 @@
 { user, env }:
-let
-  home = env.ADMIN_HOME;
-  root = env.ADMIN_DIR;
-  dir = {
-    home = home;
-    root = root;
-    pkgs = env.ADMIN_PKGS_DIR;
-    lib = env.ADMIN_LIB_DIR;
-    bin = env.ADMIN_BIN_DIR;
-    nvim = env.ADMIN_NVIM_DIR;
-    nixos = env.ADMIN_NIXOS_DIR;
-    nixosPkgs = env.ADMIN_NIXOS_PKGS_DIR;
-    sway = env.ADMIN_SWAY_DIR;
-    waybar = env.ADMIN_WAYBAR_DIR;
-  };
-  file = {
-    bashrc = env.ADMIN_BASHRC;
-    perltidyrc = env.ADMIN_PERLTIDYRC;
-    perlcriticrc = env.ADMIN_PERLCRITICRC;
-  };
-in
 {
   user = user;
-  home = home;
-  root = root;
-  dir = dir;
-  file = file;
-  path = {
-    dir = dir;
-    file = file;
-  };
+  dir-home = env.ADMIN_HOME;
+  dir-root = env.ADMIN_DIR;
+  dir-lib = env.ADMIN_LIB_DIR;
+  dir-bin = env.ADMIN_BIN_DIR;
+  dir-nvim = env.ADMIN_NVIM_DIR;
+  dir-nixos = env.ADMIN_NIXOS_DIR;
+  dir-nixos-pkgs = env.ADMIN_NIXOS_PKGS_DIR;
+  dir-sway = env.ADMIN_SWAY_DIR;
+  dir-waybar = env.ADMIN_WAYBAR_DIR;
+  file-perltidyrc = env.ADMIN_PERLTIDYRC;
+  file-perlcriticrc = env.ADMIN_PERLCRITICRC;
+  file-lintr = env.R_LINTR_LINTER_FILE;
 }

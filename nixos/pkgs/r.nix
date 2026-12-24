@@ -11,6 +11,8 @@ let
     purrr
     DT
     patchwork
+    RSQLite
+    DBI
     stringdist
     rstudiothemes
     languageserver

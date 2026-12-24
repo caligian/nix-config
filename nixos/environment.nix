@@ -6,13 +6,14 @@
   ...
 }:
 let
-  myPackages = map (name: utils.importpkg name { }) [
+  myPackages = map (name: utils.require-pkg name {}) [
+    "qda"
     "tex"
     "games"
     "cli"
     "tesseract"
     "vim"
-    "neovim012"
+    "neovim"
     "ide"
     "clipboard"
     "screenshot"

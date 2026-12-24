@@ -1,68 +1,26 @@
 {
   utils,
-  lib,
+  # lib,
   ...
 }:
 let
-  gvariant = lib.gvariant;
-  gTypes = {
-    mkEmptyArray = gvariant.mkEmptyArray;
-    mkInt32 = gvariant.mkInt32;
-    string = gvariant.type.string;
-  };
-  mkKeymaps = utils.make.gnome.keymaps;
-  myGnomeKeymaps = mkKeymaps {
-    "guake" = [
-      "<Super>slash"
-      "guake"
-    ];
-    "Launch terminal" = [
-      "<Super>Return"
-      "kgx"
-    ];
-    "firefox" = [
-      "<Super>b"
-      "firefox --new-window"
-    ];
-    "File manager" = [
-      "<Control><Super>Return"
-      "nautilus"
-    ];
-    "chromium" = [
-      "<Super>c"
-      "chromium"
-    ];
-    "libreoffice" = [
-      "<Control><Super>l"
-      "libreoffice"
-    ];
-    "neovide" = [
-      "<Shift><Super>Return"
-      "neovide"
-    ];
-    "launcher" = [
-      "<Super>space"
-      "vicinae toggle"
-    ];
-    "Decrease brightness" = [
-      "<Super>minus"
-      "ddcutil setvcp 10 - 10"
-    ];
-    "Increase brightness" = [
-      "<Super>equal"
-      "ddcutil setvcp 10 + 10"
-    ];
-    "Turn on keyboard LED" = [
-      "Pause"
-      "/home/Kerambit/.user/bin/scroll-lock-led"
-    ];
-    "Launch display settings" = [
-      "<Super>d"
-      "gnome-control-center display"
-    ];
+  gvariant = utils.gvariant;
+  gvariant-type = gvariant.type;
+  make-gnome-keymaps = utils.make-gnome-keymaps;
+  gnome-keymaps = utils.require "config/gnome-keymaps" {
+    inherit make-gnome-keymaps gvariant gvariant-type;
+    path = utils.path;
   };
 in
 {
+  enable = true;
+  profiles.gdm.databases = [
+    {
+      settings."org/gnome/desktop/input-sources" = {
+        xkb-options = [ "ctrl:escape" ];
+      };
+    }
+  ];
   profiles.user.databases = [
     {
       lockAll = true;
@@ -70,16 +28,12 @@ in
         "org/gnome/desktop/interface" = {
           icon-theme = "Papirus";
         };
-        "org/gnome/desktop/wm/keybindings" = {
-          switch-input-source = gTypes.mkEmptyArray gTypes.string;
-          switch-input-source-backward = gTypes.mkEmptyArray gTypes.string;
-          show-desktop = gTypes.mkEmptyArray gTypes.string;
-        };
+        "org/gnome/desktop/wm/keybindings" = gnome-keymaps.builtin.wm;
         "org/gnome/settings-daemon/plugins/power" = {
           sleep-inactive-ac-type = "nothing";
           sleep-inactive-battery-type = "nothing";
-          sleep-inactive-ac-timeout = gTypes.mkInt32 0;
-          sleep-inactive-battery-timeout = gTypes.mkInt32 0;
+          sleep-inactive-ac-timeout = gvariant.make-int32 0;
+          sleep-inactive-battery-timeout = gvariant.make-int32 0;
         };
         "org/gnome/shell" = {
           overview-on-all-monitors = true;
@@ -90,10 +44,10 @@ in
           workspaces-only-on-primary = false;
         };
         "org/gnome/desktop/wm/preferences" = {
-          num-workspaces = lib.gvariant.mkInt32 10;
+          num-workspaces = gvariant.make-int32 5;
         };
       }
-      // myGnomeKeymaps;
+      // gnome-keymaps.custom;
     }
   ];
 

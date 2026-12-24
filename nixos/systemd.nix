@@ -4,8 +4,8 @@
   ...
 }:
 let
-  importservices = utils.importservices;
-  myServices = importservices [
+  require-services = utils.require-services;
+  myServices = require-services [
     "swayosd-server"
     "mako"
   ];

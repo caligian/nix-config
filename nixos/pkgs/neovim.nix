@@ -6,49 +6,54 @@
   ...
 }:
 let
-  importpkg = utils.importpkg;
-  importmodule = name: funs: import /etc/nixos/pkgs/${name}.nix funs;
-  rPkgs = importpkg "r" {};
-  packages = importmodule "neovim/packages" {
-    inherit pkgs lib rPkgs;
-    mkDerivation = utils.mkDerivation;
-  };
-  rnvim = lib.last packages;
-  plugins = importmodule "neovim/plugins" {
+  require-pkg = utils.require-pkg;
+  require-utils = name: funs: import /etc/nixos/pkgs/${name}.nix funs;
+  r-pkgs = require-pkg "r" { inherit pkgs; };
+  packages = require-pkg "neovim/packages" { inherit pkgs; };
+  plugins = require-pkg "neovim/plugins" {
+    inherit utils r-pkgs;
     vimPlugins = pkgs.vimPlugins;
+    python3 = pkgs.python3;
+    tree-sitter = pkgs.tree-sitter;
+    neovim = pkgs.neovim;
+    nodejs = pkgs.nodejs;
+    gcc = pkgs.gcc;
+    gnumake = pkgs.gnumake;
+    git = pkgs.git;
   };
-  luarocks = importmodule "neovim/luarocks" {
+  luarocks = require-utils "neovim/luarocks" {
+    inherit utils;
     luajitPackages = pkgs.luajitPackages;
-    mkLuarock = utils.mkLuarock;
-    override = utils.override;
     luasystem = pkgs.luajitPackages.luasystem;
-    inherit pkgs;
+    glibc = pkgs.glibc;
+    neovim = pkgs.neovim;
+    is-null = isNull;
   };
-  nvimDir = path.dir.nvim;
-  initVimFile = "${nvimDir}/configuration.vim";
-  luaPath = "${nvimDir}/?.lua;${nvimDir}/?/?.lua;${nvimDir}/?/init.lua";
-  mkNeovim = utils.mkNeovim;
-  packagePaths = utils.neovim.package.path luarocks;
-  packageCPaths = utils.neovim.package.cpath luarocks;
+  nvim-dir = path.dir-nvim;
+  init-lua = "${nvim-dir}/configuration.vim";
+  lua-path = "${nvim-dir}/?.lua;${nvim-dir}/?/?.lua;${nvim-dir}/?/init.lua";
+  make-neovim = utils.make-neovim;
+  package-paths = utils.make-neovim-package-path luarocks;
+  package-cpaths = utils.make-neovim-package-cpath luarocks;
   mkRc =
     {
-      luaPath,
-      packagePaths,
-      packageCPaths,
-      nvimDir,
-      userRoot,
-      initVimFile,
-      rnvim,
+      lua-path,
+      package-paths,
+      package-cpaths,
+      nvim-dir,
+      user-root,
+      init-lua,
       git,
       ctags,
+      rLib,
     }:
     ''
-      if not string.find(package.path, "${luaPath}", 1, true) then
-        package.path = package.path .. ';' .. "${luaPath}"
+      if not string.find(package.path, "${lua-path}", 1, true) then
+        package.path = package.path .. ';' .. "${lua-path}"
       end
 
-      package.path = "${packagePaths};" .. package.path
-      package.cpath = "${packageCPaths};" .. package.cpath
+      package.path = "${package-paths};" .. package.path
+      package.cpath = "${package-cpaths};" .. package.cpath
 
       vim.g.tagbar_ctags_bin = "${ctags}/bin/ctags"
 
@@ -62,8 +67,8 @@ let
         format_on_save = false,
       }
 
-      local nvim_dir  = "${nvimDir}"
-      local user_root = "${userRoot}"
+      local nvim_dir  = "${nvim-dir}"
+      local user_root = "${user-root}"
 
       if vim.fn.isdirectory(nvim_dir) == 0 then
         vim.notify("Bootstrapping " .. nvim_dir .. " ...", vim.log.levels.INFO)
@@ -93,13 +98,13 @@ let
 
       if vim.fn.isdirectory(nvim_dir) == 1 then
         vim.opt.clipboard:append("unnamedplus")
-        vim.cmd.source "${initVimFile}"
+        vim.cmd.source "${init-lua}"
         vim.cmd.colorscheme "catppuccin"
 
         require('lua-utils')
         require("configuration")
 
-        vim.keymap.set("n", "<leader>lf", function()
+        vim.keymap.set("n", "<Space>lf", function()
           require("conform").format({ async = true, lsp_format = "fallback" })
         end, { desc = "Format buffer" })
       else
@@ -123,24 +128,29 @@ let
       vim.o.winbar = "%=%t %m"
       vim.o.showtabline = 2
 
-      --- nvimcom workaround
-      vim.opt.runtimepath:append("${rnvim}/share/nvim/site/pack/rnvim/start/R.nvim")
-      vim.env.R_LIBS_SITE = "${rnvim}/r-library"
+      -- Make sure nvimcom is visible to neovim
+      local rlib = "${rLib}/r-library"
+      local cur = vim.env.R_LIBS_SITE
+      if cur == nil or cur == "" then
+        vim.env.R_LIBS_SITE = rlib
+      elseif not cur:find(rlib, 1, true) then
+        vim.env.R_LIBS_SITE = rlib .. ":" .. cur
+      end
     '';
-  myNeovim = mkNeovim {
+  myNeovim = make-neovim {
     lua = pkgs.luajit;
     plugins = plugins;
     deps = packages ++ luarocks;
     config = mkRc {
-      userRoot = path.dir.root;
-      nvimDir = nvimDir;
-      luaPath = luaPath;
-      rnvim = rnvim;
-      initVimFile = initVimFile;
-      packagePaths = packagePaths;
-      packageCPaths = packageCPaths;
+      user-root = path.dir-root;
+      nvim-dir = nvim-dir;
+      lua-path = lua-path;
+      init-lua = init-lua;
+      package-paths = package-paths;
+      package-cpaths = package-cpaths;
       ctags = "${pkgs.ctags}";
       git = "${pkgs.git}";
+      rLib = lib.last plugins;
     };
   };
 in

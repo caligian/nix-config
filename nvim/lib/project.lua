@@ -16,6 +16,7 @@ local list = lib.list
 local dict = lib.dict
 local buffer = lib.buffer
 local bookmark = lib.bookmark
+project.dst_file = os.getenv("HOME") .. "/PROJECTS.json"
 
 local function get_check_depth()
 	return package.user.config.workspace.check_depth
@@ -338,7 +339,7 @@ function project.setup_commands()
 
 		project.add(args)
 		if lib.bookmark and not package.user.state.bookmarks[args] then
-      vim.cmd.BookmarkAddFile(args)
+			vim.cmd.BookmarkAddFile(args)
 		end
 	end, {
 		desc = "Mark directory as project",
@@ -462,7 +463,7 @@ end
 
 function project.setup_keymaps()
 	local map = vim.keymap.set
-	map("n", "<C-x>pp", ":ProjectOpen<CR>", { desc = "Browse projects" })
+	map("n", "<Space>pp", ":ProjectOpen<CR>", { desc = "Browse projects" })
 end
 
 function project.setup()
@@ -483,6 +484,35 @@ function project.add(path)
 		end
 	end
 	state[path] = state[path] or {}
+end
+
+---@return boolean
+function project.write()
+	local projs = dict.keys(package.user.state.workspace)
+	local fh = io.open(project.dst_file, "w")
+	local ok = fh ~= nil
+
+	if fh then
+		fh:write(vim.fn.json_encode(projs))
+		fh:close()
+	end
+
+	return ok
+end
+
+---@return boolean
+function project.read()
+	local fh = io.open(project.dst_file, "w")
+	local ok = fh ~= nil
+
+	if fh then
+		local projs = vim.fn.json_decode(fh:read("*a"))
+		for i = 1, #projs do
+			package.user.state.workspace[projs[i]] = {}
+		end
+	end
+
+	return ok
 end
 
 package.user.lib.project = project

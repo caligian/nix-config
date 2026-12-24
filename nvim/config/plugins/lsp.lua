@@ -19,18 +19,57 @@ vim.diagnostic.config({
 })
 
 -- require('lsp-format').setup {}
-require("outline").setup({})
+require("outline").setup({
+	symbols = {
+		icons = {
+			File = { icon = "[file]", hl = "Identifier" },
+			Module = { icon = "[module]", hl = "Include" },
+			Namespace = { icon = "[ns]", hl = "Include" },
+			Package = { icon = "[pkg]", hl = "Include" },
+			Class = { icon = "[class]", hl = "Type" },
+			Method = { icon = "[method]", hl = "Function" },
+			Property = { icon = "[prop]", hl = "Identifier" },
+			Field = { icon = "[field]", hl = "Identifier" },
+			Constructor = { icon = "[ctor]", hl = "Special" },
+			Enum = { icon = "[enum]", hl = "Type" },
+			Interface = { icon = "[interface]", hl = "Type" },
+			Function = { icon = "[func]", hl = "Function" },
+			Variable = { icon = "[var]", hl = "Constant" },
+			Constant = { icon = "[constant]", hl = "Constant" },
+			String = { icon = "[str]", hl = "String" },
+			Number = { icon = "[num]", hl = "Number" },
+			Boolean = { icon = "[bool]", hl = "Boolean" },
+			Array = { icon = "[arr]", hl = "Constant" },
+			Object = { icon = "[obj]", hl = "Type" },
+			Key = { icon = "[key]", hl = "Type" },
+			Null = { icon = "NULL", hl = "Type" },
+			EnumMember = { icon = "", hl = "Identifier" },
+			Struct = { icon = "[struct]", hl = "Structure" },
+			Event = { icon = "[event]", hl = "Type" },
+			Operator = { icon = "[op]", hl = "Identifier" },
+			TypeParameter = { icon = "𝙏", hl = "Identifier" },
+			Component = { icon = "󰅴", hl = "Function" },
+			Fragment = { icon = "󰅴", hl = "Constant" },
+			TypeAlias = { icon = " ", hl = "Type" },
+			Parameter = { icon = "[param] ", hl = "Identifier" },
+			StaticMethod = { icon = "[static]", hl = "Function" },
+			Macro = { icon = "[macro]", hl = "Function" },
+		},
+	},
+})
+vim.keymap.set("n", "<C-/>", ":Outline<CR>", { desc = "Show all symbols" })
+
 require("neo-tree").setup({
 	close_if_last_window = false,
-	enable_git_status = false,
-	enable_diagnostics = false,
+	enable_git_status = true,
+	enable_diagnostics = true,
 	sources = { "filesystem", "buffers" },
 	document_symbols = {
 		follow_cursor = true,
 		auto_close = false,
 	},
 	filesystem = {
-		hijack_netrw_behavior = "disabled",
+		hijack_netrw_behavior = "open_default",
 		follow_current_file = {
 			enabled = true,
 			leave_dirs_open = false,
@@ -161,9 +200,9 @@ enable("r_language_server", {
 	cmd = { "R", "--no-echo", "-e", "languageserver::run()" },
 	filetypes = { "r", "rmd", "quarto" },
 	root_markers = { ".PROJECT" },
-  capabilities = {
-      completionProvider = false,
-  },
+	capabilities = {
+		completionProvider = false,
+	},
 	settings = {
 		r = {
 			lsp = {
@@ -207,13 +246,13 @@ enable("perlnavigator", {
 })
 
 ---@diagnostic disable-next-line
-require("r").setup({auto_start = true})
+require("r").setup({})
 
-vim.api.nvim_create_autocmd("LspAttach", {
-  callback = function(args)
-    local client = vim.lsp.get_client_by_id(args.data.client_id)
-    if client and client.name == "r_language_server" then
-      client.server_capabilities.completionProvider = nil
-    end
-  end,
-})
+-- vim.api.nvim_create_autocmd("LspAttach", {
+--   callback = function(args)
+--     local client = vim.lsp.get_client_by_id(args.data.client_id)
+--     if client and client.name == "r_language_server" then
+--       client.server_capabilities.completionProvider = nil
+--     end
+--   end,
+-- })

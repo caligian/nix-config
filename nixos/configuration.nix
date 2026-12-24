@@ -21,19 +21,19 @@ let
       options
       ;
   };
-  source = utils.source;
-  qt = source "qt" { };
-  nixpkgs = source "nixpkgs" { };
-  services = source "services" { };
-  security = source "security" { };
-  fonts = source "fonts" { };
-  boot = source "boot" { };
-  xdg = source "xdg" { };
-  hardware = source "hardware" { };
-  networking = source "networking" { };
-  systemd = source "systemd" { };
-  programs = source "programs" { };
-  environment = source "environment" { };
+  require = utils.require;
+  qt = require "qt" { };
+  nixpkgs = require "nixpkgs" { };
+  services = require "services" { };
+  security = require "security" { };
+  fonts = require "fonts" { };
+  boot = require "boot" { };
+  xdg = require "xdg" { };
+  hardware = require "hardware" { };
+  networking = require "networking" { };
+  systemd = require "systemd" { };
+  programs = require "programs" { };
+  environment = require "environment" { };
 in
 {
   imports = [ "/etc/nixos/hardware-configuration.nix" ];
@@ -95,7 +95,7 @@ in
   powerManagement = {
     enable = true;
     cpuFreqGovernor = "schedutil";
-    cpufreq.min = 1200000;
+    cpufreq.min = 1300000;
     cpufreq.max = 3800000;
   };
 

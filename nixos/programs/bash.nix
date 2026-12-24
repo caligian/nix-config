@@ -7,17 +7,23 @@
   enable = true;
   shellAliases = {
     ls = "ls --color=auto -ctrpA1";
-    ll = "ls -color=auto -ctrpA1l";
+    ll = "ls --color=auto -ctrpA1l";
     symlink = "ln -sf";
     switchr = "sys-switch-reload";
     switchb = "sys-switch-boot";
-    lwriter = "libreoffice --writer";
-    lcalc = "libreoffice --calc";
-    mkexec = "chmod u+x";
-    mkreadonly = "chmod u-wx";
-    mkwriteable = "chmod u+w";
-    bashrc = "nvim ${env.ADMIN_NIXOS_DIR}/programs/bash.nix";
-    nvimrc = "nvim ${env.ADMIN_DIR}/nvim";
+    docs = "libreoffice --writer";
+    sheets = "libreoffice --calc";
+    make-readonly = "chmod u-wx";
+    make-writeable = "chmod u+w";
+    make-executable = "chmod u+x";
+    config-bash = "nvim ${env.ADMIN_NIXOS_DIR}/programs/bash.nix";
+    config-nvim = "nvim ${env.ADMIN_DIR}/nvim";
+    config-programs = "nvim ${env.ADMIN_NIXOS_DIR}/programs.nix";
+    config-pkgs = "nvim ${env.ADMIN_NIXOS_DIR}/pkgs";
+    config-env = "nvim ${env.ADMIN_NIXOS_DIR}/environment.nix";
+    config-services = "nvim ${env.ADMIN_NIXOS_DIR}/services.nix";
+    config-systemd = "nvim ${env.ADMIN_NIXOS_DIR}/systemd.nix";
+    config-bin = "nvim ${env.ADMIN_DIR}/bin";
     wifi = "nmcli d w";
   };
   interactiveShellInit = ''
@@ -340,5 +346,6 @@
     }
 
     bind -x '"\C-?":"cd-project-in-home"' 
+    source ${env.ADMIN_HOME}/.bashrc
   '';
 }

@@ -49,7 +49,7 @@ require("blink.cmp").setup({
 				name = "Ripgrep",
 				opts = {
 					project_root_marker = ".git",
-					toggles = { on_off = "<leader>sr", debug = nil },
+					toggles = { on_off = "<C-M-/>", debug = nil },
 				},
 			},
 		},

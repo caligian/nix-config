@@ -7,38 +7,38 @@ return function(ft)
 	ft:set_opts({ shiftwidth = 2, tabstop = 2, expandtab = true })
 	ft:set_vars({ r_indent_align_args = 1 })
 
-	ft:map("n", "<leader>rr", function()
+	ft:map("n", "<Space>rr", function()
 		require("r.run").start_R("R")
 		R.find()
 	end, "R.nvim: Start R console")
 
-	ft:map("n", "<leader>rs", function()
+	ft:map("n", "<Space>rs", function()
 		require("r.run").start_R("R")
 	end, "R.nvim: Start / Show R console")
 
-	ft:map("n", "<leader>rs", R.split, "R.nvim: Start / Show R console")
+	ft:map("n", "<Space>rs", R.split, "R.nvim: Start / Show R console")
 
-	ft:map("n", "<leader>rv", R.vsplit, "R.nvim: Start / Show R console")
+	ft:map("n", "<Space>rv", R.vsplit, "R.nvim: Start / Show R console")
 
-	ft:map("n", "<leader>rk", R.hide, "R.nvim: Hide R console window")
+	ft:map("n", "<Space>rk", R.hide, "R.nvim: Hide R console window")
 
-	ft:map("n", "<leader>rq", function()
+	ft:map("n", "<Space>rq", function()
 		require("r.run").quit_R("nosave")
 	end, "R.nvim: Quit R console")
 
-	ft:map("n", "<leader>re", function()
+	ft:map("n", "<Space>re", function()
 		require("r.send").line(false)
 	end, "R.nvim: Send line")
 
-	ft:map("v", "<leader>re", function()
+	ft:map("v", "<Space>re", function()
 		require("r.send").selection(false)
 	end, "R.nvim: Send region")
 
-	ft:map("n", "<leader>ra", R.run_shiny_app, { desc = "Run shiny app at project R/app.R" })
+	ft:map("n", "<Space>ra", R.run_shiny_app, { desc = "Run shiny app at project R/app.R" })
 
-	ft:map("n", "<leader>r!", ":! Rscript %", { desc = "Run current file with Rscript" })
+	ft:map("n", "<Space>r!", ":! Rscript %", { desc = "Run current file with Rscript" })
 
-	ft:map("n", "<leader>rb", function()
+	ft:map("n", "<Space>rb", function()
 		require("r.send").source_file("echo")
 	end, "R.nvim: Send buffer")
 
@@ -46,11 +46,15 @@ return function(ft)
 		require("r.send").cmd("devtools::load_all()\ndevtools::document()")
 	end, { desc = "devtools::load_all() && devtools::document()" })
 
+	ft:map({ "n", "i" }, "<C-M-l>", function()
+		require("r.send").cmd("devtools::load_all()\ndevtools::document()\nmain()")
+	end, { desc = "devtools::load_all() && devtools::document() && main()" })
+
 	ft:map({ "n", "i" }, "<C-c><C-c>", function()
 		require("r.send").cmd("")
 	end, { desc = "<C-c>" })
 
-	ft:map("n", "<leader>r.", function()
+	ft:map("n", "<Space>r.", function()
 		require("r.send").cmd('setwd("' .. vim.fn.getcwd():gsub("\\", "/") .. '")')
 	end, "R.nvim: Set working directory to current cwd")
 

@@ -300,10 +300,10 @@ function repl.setup_keymaps()
 		end, opts)
 	end
 	local nmap = function(lhs, func, opts)
-		map("n", "<leader>" .. lhs, func, opts)
+		map("n", "<Space>" .. lhs, func, opts)
 	end
 	local vmap = function(lhs, func, opts)
-		map("v", "<leader>" .. lhs, func, opts)
+		map("v", "<Space>" .. lhs, func, opts)
 	end
 
 	nmap("rr", function()

@@ -4,6 +4,20 @@
 }:
 {
   services = {
+    keyd = {
+      enable = true;
+      keyboards = {
+        default = {
+          ids = [ "*" ];
+          settings = {
+            main = {
+              capslock = "esc";
+            };
+          };
+        };
+      };
+    };
+    fwupd.enable = true;
     geoclue2.enable = false;
     xserver = {
       enable = true;

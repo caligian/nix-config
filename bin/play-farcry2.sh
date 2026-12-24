@@ -11,7 +11,7 @@ dxvk_config="$ADMIN_DIR/dxvk-profiles/farcry2/dxvk.conf"
 
 (
   cd "$src"
-  # cp "$dxvk_config" "$src/"
+  cp "$dxvk_config" "$src/"
   WINEDLLOVERRIDES="dinput8:n,b" play-retro.sh -- farcry2.exe
 )
 

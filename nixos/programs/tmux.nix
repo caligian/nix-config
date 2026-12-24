@@ -11,11 +11,11 @@
   secureSocket = false;
   clock24 = true;
   historyLimit = 50000;
-  plugins = with pkgs; [
-    tmuxPlugins.yank
-    tmuxPlugins.better-mouse-mode
-    tmuxPlugins.jump
-    tmuxPlugins.lazy-restore
+  plugins = with pkgs.tmuxPlugins; [
+    yank
+    better-mouse-mode
+    jump
+    lazy-restore
   ];
   extraConfig = ''
     unbind C-b
@@ -27,7 +27,7 @@
     set -g mouse
     set -ga terminal-overrides ",xterm-256color:Tc"
 
-    bind r source-file ${utils.path.root}/tmux.conf
+    bind r source-file ${utils.path.dir-root}/tmux.conf
     bind h select-pane -L
     bind l select-pane -R
     bind k select-pane -U

@@ -138,8 +138,8 @@ function kbd.mapl(mode, lhs, rhs, opts)
 	mode = mode or "n"
 	opts = opts or {}
 
-	if not string.match(lhs, "<leader>") then
-		lhs = "<leader>" .. lhs
+	if not string.match(lhs, "<Space>") then
+		lhs = "<Space>" .. lhs
 	end
 
 	kbd.new(mode, lhs, rhs, opts)
@@ -149,8 +149,8 @@ function kbd.mapll(mode, lhs, rhs, opts)
  	mode = mode or "n"
 	opts = opts or {}
 
-	if not string.match(lhs, "<leader>") then
-		lhs = "<leader>" .. lhs
+	if not string.match(lhs, "<Space>") then
+		lhs = "<Space>" .. lhs
 	end
 
 	kbd.new(mode, lhs, rhs, opts)

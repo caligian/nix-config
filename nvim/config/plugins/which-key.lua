@@ -1,14 +1,14 @@
 require('which-key').add {
-  {'<leader>f', group = 'File'},
-  {'<leader>b', group = 'Buffer'},
-  {'<leader>w', group = 'Window'},
-  {'<leader>g', group = 'Git'},
-  {'<leader>l', group = 'LSP'},
-  {'<leader>p', group = 'Project'},
-  {'<leader>e', group = 'Lua eval'},
-  {'<leader>r', group = 'Project REPL'},
-  {'<leader>x', group = 'Shell'},
-  {'<leader>q', group = 'Session'},
-  {'<leader><enter>', group = 'Project shell'},
-  {'<leader>q', group = 'Quit vim'}
+  {'<Space>f', group = 'File'},
+  {'<Space>b', group = 'Buffer'},
+  {'<Space>w', group = 'Window'},
+  {'<Space>g', group = 'Git'},
+  {'<Space>l', group = 'LSP'},
+  {'<Space>p', group = 'Project'},
+  {'<Space>e', group = 'Lua eval'},
+  {'<Space>r', group = 'Project REPL'},
+  {'<Space>x', group = 'Shell'},
+  {'<Space>q', group = 'Session'},
+  {'<Space><enter>', group = 'Project shell'},
+  {'<Space>q', group = 'Quit vim'}
 }

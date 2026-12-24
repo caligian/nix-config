@@ -196,8 +196,8 @@
 -- end
 --
 -- local kbd = vim.keymap.set
--- kbd('n', "<leader>dd", ":Trouble diagnostics toggle filter.buf=0<CR>", {desc = "Diagnostics (document)"} )
--- kbd('n', "<leader>dD", ":Trouble diagnostics toggle<CR>", {desc = "Diagnostics (workspace)"} )
--- kbd('n', "<leader>dq", ":Trouble quickfix toggle<CR>", {desc = "Quickfix list"} )
--- kbd('n', "<leader>dl", ":Trouble loclist toggle<CR>", {desc = "Location list"} )
--- kbd('n', "<leader>dc", ":Trouble close<CR>", {desc = "Close Trouble"} )
+-- kbd('n', "<Space>dd", ":Trouble diagnostics toggle filter.buf=0<CR>", {desc = "Diagnostics (document)"} )
+-- kbd('n', "<Space>dD", ":Trouble diagnostics toggle<CR>", {desc = "Diagnostics (workspace)"} )
+-- kbd('n', "<Space>dq", ":Trouble quickfix toggle<CR>", {desc = "Quickfix list"} )
+-- kbd('n', "<Space>dl", ":Trouble loclist toggle<CR>", {desc = "Location list"} )
+-- kbd('n', "<Space>dc", ":Trouble close<CR>", {desc = "Close Trouble"} )

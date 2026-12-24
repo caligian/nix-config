@@ -1,25 +1,22 @@
-{
-  recursiveUpdate,
-  when,
-}:
+{ attr-rmerge, attr-omit-null }:
 let
-  mkPersistentService =
+  make-persistent-service =
     ExecStart: args:
-    mkService ExecStart (
+    make-service ExecStart (
       args
       // {
         Restart = "on-failure";
       }
     );
-  mkOneshotService =
+  make-oneshot-service =
     ExecStart: args:
-    mkService ExecStart (
+    make-service ExecStart (
       args
       // {
         Type = "oneshot";
       }
     );
-  mkService =
+  make-service =
     ExecStart:
     {
       Wants ? [ ],
@@ -47,6 +44,7 @@ let
     }@args:
     let
       known = [
+        "ExecStart"
         "Wants"
         "WantedBy"
         "Description"
@@ -69,43 +67,46 @@ let
         "Environment"
         "PATH"
       ];
+      specs = attr-rmerge [
+        {
+          unitConfig = attr-omit-null {
+            inherit
+              Description
+              Wants
+              After
+              Before
+              PartOf
+              Requires
+              BindsTo
+              ConditionEnvironment
+              StartLimitBurst
+              StartLimitIntervalSec
+              ;
+          };
+          serviceConfig = attr-omit-null {
+            inherit
+              ExecStart
+              Type
+              Restart
+              RestartPreventExitStatus
+              RestartSec
+              RemainAfterExit
+              User
+              Group
+              WorkingDirectory
+              ;
+          };
+          wantedBy = WantedBy;
+          environment = Environment;
+          path = PATH;
+        }
+        (removeAttrs args known)
+      ];
     in
-    recursiveUpdate {
-      unitConfig = when.exists {
-        inherit
-          Description
-          Wants
-          After
-          Before
-          PartOf
-          Requires
-          BindsTo
-          ConditionEnvironment
-          StartLimitBurst
-          StartLimitIntervalSec
-          ;
-      };
-      serviceConfig = when.exists {
-        inherit
-          ExecStart
-          Type
-          Restart
-          RestartPreventExitStatus
-          RestartSec
-          RemainAfterExit
-          User
-          Group
-          WorkingDirectory
-          ;
-      };
-      wantedBy = WantedBy;
-      environment = Environment;
-      path = PATH;
-    } (removeAttrs args known);
-
+    specs;
 in
 {
-  new = mkService;
-  persistent = mkPersistentService;
-  oneshot = mkOneshotService;
+  make-service = make-service;
+  make-oneshot-service = make-oneshot-service;
+  make-persistent-service = make-persistent-service;
 }

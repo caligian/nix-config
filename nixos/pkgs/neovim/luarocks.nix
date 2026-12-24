@@ -1,12 +1,19 @@
 {
+  utils,
   luajitPackages,
-  mkLuarock,
-  override,
-  pkgs,
   luasystem,
+  neovim,
+  glibc,
+  ...
 }:
 let
   native = with luajitPackages; [
+    penlight
+    dkjson
+    say
+    mediator_lua
+    nlua
+    lua-term
     busted
     ldoc
     cjson
@@ -22,13 +29,13 @@ let
     luaposix
   ];
   custom = [
-    (override luasystem (old: {
+    (utils.override luasystem (old: {
       preConfigure = (old.preConfigure or "") + ''
-        export RT_DIR=${pkgs.glibc.out}
+        export RT_DIR=${glibc.out}
       '';
     }))
 
-    (mkLuarock "lpath" {
+    (utils.make-lua-pkg "lpath" {
       version = "0.4.0-1";
       owner = "starwing";
       repo = "lpath";
@@ -40,18 +47,22 @@ let
       };
     })
 
-    (mkLuarock "inspect" {
+    (utils.make-lua-pkg "inspect" {
       version = "a8ca312";
       owner = "kikito";
       repo = "inspect.lua";
       commit = "a8ca3120dfec48801036eaeff9335ab7a096dd24";
       hash = "sha256-2+voC5OcNuuaSZu0KNK64vtHHxDWr1slejF0ToVeDCI=";
       build = false;
-      install = ''
+      phase.install = ''
         mkdir -p $out/share/lua/5.1
         cp inspect.lua $out/share/lua/5.1/
       '';
     })
   ];
 in
-native ++ custom
+utils.list-flatten [
+  native
+  custom
+  neovim
+]

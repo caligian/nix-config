@@ -14,150 +14,55 @@ let
       config
       ;
   };
-  system = {
-    importutils =
-      name: args:
-      let
-        path = /etc/nixos/utils/${name}.nix;
-      in
-      import path args;
-    import =
-      name: args:
-      let
-        path = /etc/nixos/${name}.nix;
-        restArgs = args // {
-          inherit
-            user
-            pkgs
-            lib
-            utils
-            config
-            options
-            ;
-          path = admin.path;
-          env = admin.env;
-        };
-      in
-      import path restArgs;
-    importpkg = name: args: system.import "pkgs/${name}" args;
-    importprogram = name: args: system.import "programs/${name}" args;
-    importservice = name: args: system.import "services/${name}" args;
-    importall =
-      fn: names:
-      let
-        results = map (name: {
-          name = name;
-          value = fn name { };
-        }) names;
-      in
-      builtins.listToAttrs results;
-    importpkgs = names: system.importall importpkg names;
-    importservices = names: system.importall importservice names;
-    importprograms = names: system.importall importprogram names;
+
+  fetch-utils = require-utils "fetch" {
+    inherit
+      attr-rm
+      attr-rename'
+      attr-merge
+      ;
+    fetchurl = pkgs.fetchurl;
+    fetchFromGitHub = pkgs.fetchFromGitHub;
+    fetchgit = pkgs.fetchgit;
+    fetchPypi = pkgs.fetchPypi;
+    fakeHash = pkgs.lib.fakeHash;
+    gitConfigFile = pkgs.config.gitConfigFile;
   };
-  source = system.import;
-  importpkg = system.importpkg;
-  importutils = system.importutils;
-  importprogram = system.importprogram;
-  importservice = system.importservice;
-  importpkgs = system.importpkgs;
-  importprograms = system.importprograms;
-  importservices = system.importservices;
-  overlay = importutils "overlay" {
-    isString = builtins.isString;
-    composeManyExtensions = lib.composeManyExtensions;
-    mapAttrsToList = lib.mapAttrsToList;
-    elemAt = builtins.elemAt;
-    length = builtins.length;
-    typeOf = builtins.typeOf;
-    isFile = isFile;
-  };
-  desktop = importutils "desktop" {
-    assertMsg = lib.assertMsg;
-    isList = lib.isList;
-    length = lib.length;
-    isString = lib.isString;
-    isAttrs = lib.isAttrs;
-    elemAt = lib.elemAt;
-    mapAttrsToList = lib.mapAttrsToList;
-    makeDesktopItem = pkgs.makeDesktopItem;
-  };
-  service = importutils "service" {
-    recursiveUpdate = lib.recursiveUpdate;
-    when = when;
-  };
-  mkDerivation = importutils "derivation" {
-    lib = lib;
-    when = when;
-    fetch = fetch;
-    mkDerivation = pkgs.stdenv.mkDerivation;
-  };
-  mkLuarock = importutils "luarock" {
+
+  make-lua-pkg = require-utils "luarock" {
+    inherit
+      fetch-github
+      fetch-url
+      attr-omit-null
+      attr-rename
+      is-null
+      ;
     buildLuaPackage = pkgs.luajitPackages.buildLuaPackage;
     buildLuarocksPackage = pkgs.luajitPackages.buildLuarocksPackage;
-    when = when;
-    fetch = fetch;
   };
-  mkNeovim =
-    {
-      lua ? pkgs.luajit,
-      plugins ? [ ],
-      deps ? [ ],
-      config ? "",
-      extraLuaPackages ? ps: [ ],
-      ...
-    }@rest:
-    let
-      otherArgs = removeAttrs rest [
-        "deps"
-        "config"
-        "lua"
-        "plugins"
-      ];
-    in
-    pkgs.wrapNeovimUnstable pkgs.neovim-unwrapped (
-      otherArgs
-      // {
-        inherit lua plugins extraLuaPackages;
-        extraPackages = deps;
-        luaRcContent = config;
-      }
-    );
-  neovim = {
-    new = mkNeovim;
-    package.path =
-      rocks:
-      let
-        mkPath = p: "${p}/share/lua/5.1/?.lua;${p}/share/lua/5.1/?/init.lua";
-      in
-      utils.join ";" (map mkPath rocks);
-    package.cpath =
-      rocks:
-      let
-        mkPath = p: "${p}/lib/lua/5.1/?.so";
-      in
-      utils.join ";" (map mkPath rocks);
+
+  python-utils = require-utils "python" {
+    inherit attr-rm attr-rename';
+    inherit fetch-pypi fetch-github;
+    fakeHash = lib.fakeHash;
+    buildPythonPackage = pkgs.python3Packages.buildPythonPackage;
   };
-  nvim = neovim;
-  make = {
-    option = lib.mkOption;
-    override = override;
-    derivation = mkDerivation;
-    luarock = mkLuarock;
-    overlay = overlay;
-    neovim = neovim;
-    gnome = {
-      keymap = gnome.keymap;
-      keymaps = gnome.keymaps;
-    };
-    rPackages =
-      deps:
-      pkgs.rWrapper.override {
-        packages = map (name: pkgs.rPackages.${name}) deps;
-      };
+
+  nvim-utils = require-utils "neovim" {
+    inherit
+      attr-rename'
+      attr-rm
+      list-join
+      fetch-github
+      ;
+    fakeHash = lib.fakeHash;
+    buildVimPlugin = pkgs.vimUtils.buildVimPlugin;
+    wrapNeovimUnstable = pkgs.wrapNeovimUnstable;
+    luajit = pkgs.luajit;
+    neovim-unwrapped = pkgs.neovim-unwrapped;
   };
-  mk = make;
-  gnome = importutils "gnome" {
+
+  gnome-utils = require-utils "gnome" {
     elemAt = builtins.elemAt;
     isPath = builtins.isPath;
     readFile = builtins.readFile;
@@ -167,251 +72,508 @@ let
     attrNames = builtins.attrNames;
     listToAttrs = builtins.listToAttrs;
   };
-  fetch = {
-    url =
-      url: hash:
-      pkgs.fetchurl {
-        inherit url hash;
+
+  overlay = require-utils "overlay" {
+    isString = builtins.isString;
+    composeManyExtensions = lib.composeManyExtensions;
+    mapAttrsToList = lib.mapAttrsToList;
+    elemAt = builtins.elemAt;
+    length = builtins.length;
+    typeOf = builtins.typeOf;
+    isFile = lib.pathIsRegularFile;
+  };
+
+  make-derivation = require-utils "derivation" {
+    inherit attr-rename attr-omit-null;
+    lib-licenses = lib.licenses;
+    lib-platforms = lib.platforms;
+    mkDerivation = pkgs.stdenv.mkDerivation;
+  };
+
+  make-desktop-item = require-utils "desktop" {
+    inherit attr-rm attr-rename attr-omit-null;
+    makeDesktopItem = pkgs.makeDesktopItem;
+  };
+
+  service-utils = require-utils "service" {
+    inherit attr-omit-null attr-rmerge;
+  };
+
+  gvariant = (
+    with lib.gvariant;
+    {
+      type = {
+        array-of = type.arrayOf;
+        maybe-of = type.maybeOf;
+        tuple-of = type.tupleOf;
+        string = type.string;
       };
-    github =
-      owner: repo:
-      {
-        commit,
-        hash,
-        submodules ? true,
-        ...
-      }@rest:
-      pkgs.fetchFromGitHub (
-        {
-          owner = owner;
-          repo = repo;
-          rev = commit;
-          hash = hash;
-          fetchSubmodules = submodules;
-        }
-        // (removeAttrs rest [
-          "commit"
-          "hash"
-          "submodules"
-        ])
-      );
-  };
-  when = {
-    filter =
-      specs:
-      lib.filterAttrs (_: v: !(isNull v)) (
-        lib.mapAttrs (
-          _: spec:
-          let
-            cond = builtins.elemAt spec 0;
-            value = builtins.elemAt spec 1;
-          in
-          if cond value then value else null
-        ) specs
-      );
-    cond = cond: specs: lib.filterAttrs (_: v: cond v) specs;
-    condition = when.cond;
-    exists = specs: when.condition (x: !isNull x) specs;
-  };
-  optional = {
-    list = lib.optional;
-    attrs = lib.optionalAttrs;
-  };
-  merge = attrsList: builtins.foldl' (init: current: init // current) { } attrsList;
-  rmerge = attrsList: builtins.foldl' (init: current: lib.recursiveUpdate init current) { } attrsList;
-  packages = {
-    vim = pkgs.vimPlugins;
-    luajit = pkgs.luajitPackages;
-    python = pkgs.python3Packages;
-    r = pkgs.rPackages;
-    perl = pkgs.perl5Packages;
-  };
+      make-int32 = mkInt32;
+      make-int16 = mkInt16;
+      make-double = mkDouble;
+      make-uint32 = mkUint32;
+      make-empty-array = mkEmptyArray;
+      make-tuple = mkTuple;
+      make-dict-entry = mkDictionaryEntry;
+      make-value = mkValue;
+      make-string = mkString;
+    }
+  );
+
+  # systemd-services
+  make-service = service-utils.make-service;
+  make-persistent-service = service-utils.make-persistent-service;
+  make-oneshot-service = service-utils.make-oneshot-service;
+
+  # overlays
+  make-overlay-script = overlay.script;
+  make-overlay-scripts = overlay.scripts;
+  make-overlay-app = overlay.app;
+  make-overlay-apps = overlay.apps;
+
+  # gnome keymaps
+  make-gnome-keymap = gnome-utils.make-gnome-keymap;
+  make-gnome-keymaps = gnome-utils.make-gnome-keymaps;
+
+  # Require files
+  require =
+    name: args:
+    let
+      path = /etc/nixos/${name}.nix;
+      restArgs = args // {
+        inherit
+          user
+          pkgs
+          lib
+          utils
+          config
+          options
+          ;
+        path = admin.path;
+        env = admin.env;
+      };
+    in
+    import path restArgs;
+  require-utils =
+    name: args:
+    let
+      path = /etc/nixos/utils/${name}.nix;
+    in
+    import path args;
+  require-pkg = name: args: require "pkgs/${name}" args;
+  require-program = name: args: require "programs/${name}" args;
+  require-service = name: args: require "services/${name}" args;
+  require-all =
+    fn: names:
+    let
+      results = map (name: {
+        name = name;
+        value = fn name { };
+      }) names;
+    in
+    builtins.listToAttrs results;
+  require-pkgs = names: require-all require-pkg names;
+  require-services = names: require-all require-service names;
+  require-programs = names: require-all require-program names;
+
+  # Python packages
+  make-python-pkg = python-utils.make-python-pkg;
+  make-python-pypi-pkg = python-utils.make-python-pypi-pkg;
+  make-python-github-pkg = python-utils.make-python-github-pkg;
+
+  # Lua & Neovim
+  make-neovim = nvim-utils.make-neovim;
+  make-neovim-plugin = nvim-utils.make-neovim-plugin;
+  make-neovim-package-path = nvim-utils.make-neovim-package-path;
+  make-neovim-package-cpath = nvim-utils.make-neovim-package-cpath;
+  make-neovim-github-plugin = nvim-utils.make-neovim-github-plugin;
+  make-neovim-path = nvim-utils.make-neovim-package-path;
+  make-neovim-cpath = nvim-utils.make-neovim-package-cpath;
+
+  make-option = lib.mkOption;
+  make-override = override;
+
+  # Interpreter with packages
+  with-r-pkgs =
+    deps:
+    pkgs.rWrapper.override {
+      packages = map (name: pkgs.rPackages.${name}) deps;
+    };
+  with-python-pkgs = pkg-maker: pkgs.python3.withPackages pkg-maker;
+  with-perl-pkgs = pkgs-maker: pkgs.perl.withPackages pkgs-maker;
+  with-lua-pkgs = pkgs-maker: pkgs.luajit.withPackages pkgs-maker;
+
+  # Fetch stuff
+  fetch-url = fetch-utils.fetch-url;
+  fetch-git = fetch-utils.fetch-git;
+  fetch-github = fetch-utils.fetch-github;
+  fetch-pypi = fetch-utils.fetch-pypi;
+
+  # Misc
+  opt-list = lib.optional;
+  opt-attr = lib.optionalAttrs;
   override = dst: fn: dst.overrideAttrs fn;
-  safeReadFileType =
-    src:
-    if !(builtins.isPath src) then
-      null
-    else
-      let
-        result = builtins.tryEval (builtins.readFileType src);
-      in
-      if result.success then result.value else null;
-  isFileType =
+  safe = builtins.tryEval;
+  safe-read-filetype =
+    src: if builtins.isPath src && builtins.pathExists src then builtins.readFileType src else null;
+
+  # Predicates
+  is-filetype =
     src: type:
     let
-      result = safeReadFileType src;
+      result = safe-read-filetype src;
     in
     if !(isNull result) then result == type else false;
-  isValidPath = src: !(isNull (safeReadFileType src));
-  isFile = src: isFileType src "regular";
-  isDir = src: isFileType src "directory";
-  isSymlink = src: isFileType src "symlink";
-  gsub =
-    src: replacements:
+  is-ft = is-filetype;
+  is-valid-path = src: !(isNull (safe-read-filetype src));
+  is-file = src: is-filetype src "regular";
+  is-dir = src: is-filetype src "directory";
+  is-symlink = src: is-filetype src "symlink";
+  is-path = builtins.isPath;
+  is-null = isNull;
+  is-attrs = builtins.isAttrs;
+  is-float = builtins.isFloat;
+  is-string = builtins.isString;
+  is-str = builtins.isString;
+  is-list = builtins.isList;
+  is-int = builtins.isInt;
+  is-function = builtins.isFunction;
+  is-fun = builtins.isFunction;
+  is-bool = builtins.isBool;
+
+  # Lists
+  list-nth = i: lst: builtins.elemAt lst i;
+  list-last =
+    lst: if (list-length lst) > 0 then builtins.elemAt lst ((list-length lst) - 1) else null;
+  list-length = builtins.length;
+  list-head = builtins.head;
+  list-reduce = lib.foldl';
+  list-concat = lib.concatMap;
+  list-find = lib.findFirst;
+  list-imap = lib.imap0;
+  list-join = lib.concatStringsSep;
+  list-zip = lib.zipListsWith;
+  list-contains = lib.elem;
+  list-reverse = lib.reverseList;
+  list-range = lib.range;
+  list-map = lib.map;
+  list-filter = lib.filter;
+  list-any = lib.any;
+  list-all = lib.all;
+  list-sort = lib.sort;
+  list-take = lib.take;
+  list-drop = lib.drop;
+  list-count = lib.count;
+  list-partition = lib.partition;
+  list-group-by = lib.groupBy;
+  list-flatten = lib.flatten;
+  list-unique = lib.unique;
+  list-first = lst: list-nth 0 lst;
+  list-to-attr = builtins.listToAttrs;
+  list-shift = xs: {
+    value = builtins.head xs;
+    rest = builtins.tail xs;
+  };
+  list-pop = xs: {
+    value = lib.last xs;
+    rest = lib.init xs;
+  };
+
+  # Strings
+  str-gsub =
+    replacements: str:
     let
       varnames = map (name: "%${name}%") builtins.attrNames replacements;
       values = map toString (builtins.attrValues replacements);
       text =
-        if builtins.isPath src then
-          if isFile src then
-            builtins.readFile src
-          else if isValidPath src then
-            throw "gsub: ${toString src} is a dir/symlink"
+        if builtins.isPath str then
+          if is-file str then
+            builtins.readFile str
+          else if is-valid-path str then
+            throw "gsub: ${toString str} is a dir/symlink"
           else
-            throw "gsub: path literal '${toString src}' does not exist"
+            throw "gsub: path literal '${toString str}' does not exist"
         else
-          toString src;
+          toString str;
     in
     lib.replaceStrings varnames values text;
-  list = {
-    inherit (lib)
-      map
-      filter
-      any
-      all
-      sort
-      take
-      drop
-      count
-      partition
-      groupBy
-      flatten
-      unique
-      ;
-    inherit (builtins) length head;
-    reduce = lib.foldl';
-    flatMap = lib.concatMap;
-    find = lib.findFirst;
-    imap = lib.imap0;
-    join = lib.concatStringsSep;
-    zipWith = lib.zipListsWith;
-    contains = lib.elem;
-    reverse = lib.reverseList;
-    last = lib.last;
-    range = lib.range;
-  };
-  str = {
-    length = builtins.stringLength;
-    isString = builtins.isString;
-    contains = lib.strings.hasInfix;
-    startsWith = lib.strings.hasPrefix;
-    endsWith = lib.strings.hasSuffix;
-    match = builtins.match;
-    lower = lib.strings.toLower;
-    upper = lib.strings.toUpper;
-    trim = lib.strings.trim;
-    slice = builtins.substring;
-    rmPrefix = lib.strings.removePrefix;
-    rmSuffix = lib.strings.removeSuffix;
-    replace = builtins.replaceStrings;
-    repeat = n: s: lib.strings.concatStrings (lib.lists.replicate n s);
-    padLeft = lib.strings.fixedWidthString;
-    split' = lib.strings.splitString;
-    split = builtins.split;
-    chars = lib.strings.stringToCharacters;
-    lines = lib.strings.splitString "\n";
-    join = lib.strings.concatStringsSep;
-    joinMap = lib.strings.concatMapStringsSep;
-    concat = lib.strings.concatStrings;
-    unlines = lib.strings.concatLines;
-    toStr = toString;
-    fromBool = lib.strings.boolToString;
-    toInt = lib.strings.toInt;
-    when = lib.strings.optionalString;
-    shellQuote = lib.strings.escapeShellArg;
-    shellQuoteAll = lib.strings.escapeShellArgs;
-    escapeRegex = lib.strings.escapeRegex;
-  };
-  attrs = {
-    inherit (builtins) hasAttr;
-    keys = builtins.attrNames;
-    values = builtins.attrValues;
-    fromList = builtins.listToAttrs;
-    merge = lib.mergeAttrsList;
-    rmerge = rmerge;
-    map = lib.mapAttrs;
-    map' = lib.mapAttrs';
-    toList = lib.mapAttrsToList;
-    filter = lib.filterAttrs;
-    flatMap = lib.concatMapAttrs;
-    has = builtins.hasAttr;
-    get = builtins.getAttr;
-    get' = lib.attrByPath;
-    has' = lib.hasAttrByPath;
-    remove = removeAttrs;
-  };
-  is = {
-    path = builtins.isPath;
-    validPath = isValidPath;
-    file = isFile;
-    dir = isDir;
-    symlink = isSymlink;
-    null = isNull;
-    attrs = builtins.isAttrs;
-    float = builtins.isFloat;
-    string = builtins.isString;
-    str = builtins.isString;
-    list = builtins.isList;
-    int = builtins.isInt;
-    function = builtins.isFunction;
-    fun = builtins.isFunction;
-    bool = builtins.isBool;
-  };
+  str-length = builtins.stringLength;
+  str-contains = lib.strings.hasInfix;
+  str-starts-with = lib.strings.hasPrefix;
+  str-ends-with = lib.strings.hasSuffix;
+  str-match = builtins.match;
+  str-lower = lib.strings.toLower;
+  str-upper = lib.strings.toUpper;
+  str-trim = lib.strings.trim;
+  str-slice = builtins.substring;
+  str-rm-prefix = lib.strings.removePrefix;
+  str-rm-suffix = lib.strings.removeSuffix;
+  str-replace = builtins.replaceStrings;
+  str-repeat = n: s: lib.strings.concatStrings (lib.lists.replicate n s);
+  str-leftpad = lib.strings.fixedWidthString;
+  str-split' = lib.strings.splitString;
+  str-split = builtins.split;
+  str-chars = lib.strings.stringToCharacters;
+  str-lines = lib.strings.splitString "\n";
+  str-join = lib.strings.concatStringsSep;
+  str-join-map = lib.strings.concatMapStringsSep;
+  str-concat = lib.strings.concatStrings;
+  str-concat-lines = lib.strings.concatLines;
+  str-from-bool = lib.strings.boolToString;
+  str-to-int = lib.strings.toInt;
+  str-when = lib.strings.optionalString;
+  str-shell-quote = lib.strings.escapeShellArg;
+  str-shell-quote-all = lib.strings.escapeShellArgs;
+  str-escape-regex = lib.strings.escapeRegex;
+  str-len = builtins.stringLength;
+  str-rep = str-repeat;
+  to-str = toString;
+
+  # dict operations
+  attr-select =
+    keys: attr:
+    let
+      mapper = key: {
+        name = key;
+        value = attr-get key attr;
+      };
+      required = builtins.filter (key: attr-has key attr) keys;
+    in
+    builtins.listToAttrs (list-map mapper required);
+  attr-select' = keys: attr: attr-omit-null (attr-select keys attr);
+  attr-rename = renames: set: builtins.mapAttrs (_: key: attr-get' key set) renames;
+  attr-rename' = renames: set: (attr-omit-null (attr-rename renames set));
+  attr-omit-null = attr: attr-filter (_: value: value != null) attr;
+  attr-merge = attrsList: builtins.foldl' (init: current: init // current) { } attrsList;
+  attr-rmerge =
+    attrsList: builtins.foldl' (init: current: lib.recursiveUpdate init current) { } attrsList;
+  attr-keys = builtins.attrNames;
+  attr-values = builtins.attrValues;
+  attr-from-list = builtins.listToAttrs;
+  attr-map = lib.mapAttrs;
+  attr-map' = lib.mapAttrs';
+  attr-to-list = lib.mapAttrsToList;
+  attr-filter = lib.filterAttrs;
+  attr-concat = lib.concatMapAttrs;
+  attr-has = builtins.hasAttr;
+  attr-get = builtins.getAttr;
+  attr-get' = key: attrs: if attr-has key attrs then attr-get key attrs else null;
+  attr-get-path = lib.attrByPath;
+  attr-has-path = lib.hasAttrByPath;
+  attr-rm = keys: attr: removeAttrs attr keys;
+  attr-keep =
+    specs:
+    lib.filterAttrs (_: v: !(isNull v)) (
+      lib.mapAttrs (
+        _: spec:
+        let
+          cond = builtins.elemAt spec 0;
+          value = builtins.elemAt spec 1;
+        in
+        if cond value then value else null
+      ) specs
+    );
+
   utils = {
     path = admin.path;
     env = admin.env;
-    slurp = builtins.readFile;
-    join = list.join;
-    split = str.split;
-    map = list.map;
-    filter = list.filter;
-    reduce = list.reduce;
-    reverse = list.reverse;
-    range = list.range;
-    types = lib.types;
+    rename = attr-rename;
+    select = attr-select;
+    has = attr-has;
+    has-path = attr-has-path;
+    get = attr-get;
+    get' = attr-get';
+    get-path = attr-get-path;
+    join = list-join;
+    merge = attr-merge;
+    rmerge = attr-rmerge;
+    keys = attr-keys;
+    values = attr-values;
+    nth = list-nth;
+    split = str-split;
+    split' = str-split';
 
-    mkGnomeKeymap = gnome.keymap;
-    mkGnomeKeymaps = gnome.keymaps;
-    mkDerivation = mkDerivation;
-    mkLuarock = mkLuarock;
-    mkScriptOverlay = overlay.script;
-    mkAppOverlay = overlay.app;
-    mkNeovim = mkNeovim;
-    mkService = service.new;
-    mkOption = lib.mkOption;
+    pkgs-luajit = pkgs.luajit;
+    pkgs-python = pkgs.python3;
+    pkgs-neovim = pkgs.vimPlugins;
+    pkgs-perl = pkgs.perl5Packages;
+    pkgs-tmux = pkgs.tmuxPlugins;
 
-    inherit is;
+    inherit admin;
     inherit
-      source
-      importutils
-      importpkg
-      importprogram
-      importservice
-      importpkgs
-      importprograms
-      importservices
-      system
+      pkgs
+      lib
+      config
+      options
       ;
-    inherit list attrs str;
-    inherit user admin;
-    inherit merge rmerge;
-    inherit neovim nvim;
-    inherit service;
-    inherit desktop;
-    inherit packages override;
-    inherit when optional;
-    inherit fetch;
-    inherit make mk;
-    inherit gnome;
-    inherit gsub;
-    inherit overlay;
+
     inherit
-      isFile
-      isDir
-      isSymlink
-      isFileType
-      isValidPath
+      make-derivation
+      make-desktop-item
+      make-service
+      make-persistent-service
+      make-oneshot-service
+      make-overlay-script
+      make-overlay-scripts
+      make-overlay-app
+      make-overlay-apps
+      make-gnome-keymap
+      make-gnome-keymaps
+      make-option
+      make-override
+      make-lua-pkg
+      make-neovim
+      make-neovim-package-cpath
+      make-neovim-package-path
+      make-neovim-cpath
+      make-neovim-path
+      make-neovim-plugin
+      make-neovim-github-plugin
+      make-python-pkg
+      make-python-pypi-pkg
+      make-python-github-pkg
       ;
+
+    inherit
+      require
+      require-pkg
+      require-program
+      require-service
+      require-pkgs
+      require-services
+      require-programs
+      ;
+
+    inherit opt-list opt-attr;
+    inherit override;
+    inherit safe;
+
+    inherit
+      is-ft
+      is-file
+      is-dir
+      is-symlink
+      is-path
+      is-null
+      is-attrs
+      is-float
+      is-str
+      is-list
+      is-int
+      is-fun
+      is-bool
+      is-string
+      is-function
+      is-valid-path
+      ;
+
+    inherit
+      list-first
+      list-last
+      list-shift
+      list-pop
+      list-nth
+      list-length
+      list-head
+      list-reduce
+      list-concat
+      list-find
+      list-imap
+      list-join
+      list-zip
+      list-contains
+      list-reverse
+      list-range
+      list-map
+      list-filter
+      list-any
+      list-all
+      list-sort
+      list-take
+      list-drop
+      list-count
+      list-partition
+      list-to-attr
+      list-group-by
+      list-flatten
+      list-unique
+      ;
+
+    inherit
+      str-length
+      str-len
+      str-contains
+      str-starts-with
+      str-ends-with
+      str-match
+      str-lower
+      str-upper
+      str-trim
+      str-slice
+      str-rm-prefix
+      str-rm-suffix
+      str-replace
+      str-repeat
+      str-rep
+      str-leftpad
+      str-split
+      str-split'
+      str-chars
+      str-lines
+      str-join
+      str-join-map
+      str-concat
+      str-concat-lines
+      str-from-bool
+      str-to-int
+      str-when
+      str-shell-quote
+      str-shell-quote-all
+      str-escape-regex
+      str-gsub
+      to-str
+      ;
+
+    inherit
+      attr-merge
+      attr-keys
+      attr-values
+      attr-from-list
+      attr-map
+      attr-map'
+      attr-to-list
+      attr-filter
+      attr-concat
+      attr-has
+      attr-has-path
+      attr-get
+      attr-get'
+      attr-get-path
+      attr-rm
+      attr-keep
+      attr-omit-null
+      attr-rmerge
+      attr-select
+      attr-select'
+      attr-rename
+      attr-rename'
+      ;
+
+    inherit
+      with-lua-pkgs
+      with-perl-pkgs
+      with-python-pkgs
+      with-r-pkgs
+      ;
+
+    inherit
+      fetch-git
+      fetch-github
+      fetch-pypi
+      fetch-url
+      ;
+
+    inherit gvariant;
   };
 in
-utils // { utils = utils; }
+utils
