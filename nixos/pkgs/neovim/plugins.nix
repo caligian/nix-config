@@ -11,7 +11,8 @@
   ...
 }:
 let
-  plugins = with utils.pkgs-neovim; [
+  inherit (utils) pkgs-neovim make-neovim-github-plugin list-flatten with-lua-pkgs;
+  plugins = with pkgs-neovim; [
     # Git
     gitsigns-nvim
     gitignore-nvim
@@ -85,7 +86,7 @@ let
     nvim-lspconfig
     outline-nvim
   ];
-  lua-deps = utils.with-lua-pkgs (
+  lua-deps = with-lua-pkgs (
     ps: with ps; [
       dkjson
       say
@@ -117,7 +118,7 @@ let
     r-pkgs
     lua-deps
   ];
-  rnvim = utils.make-neovim-github-plugin "R.nvim" {
+  rnvim = make-neovim-github-plugin "R.nvim" {
     version = "1.0.0";
     owner = "R-nvim";
     repo = "R.nvim";
@@ -162,7 +163,7 @@ let
     };
   };
 in
-utils.list-flatten [
+list-flatten [
   plugins
   rnvim
 ]

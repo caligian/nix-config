@@ -210,6 +210,14 @@ end, { desc = "Neotree in buffer project" })
 
 -- File directory actions
 map("n", "<Space>fdd", dir_find_files, { desc = "Find files in directory" })
+map("n", "<Space>fdr", function()
+	local dir = buffer.dirname()
+	if dir and fs.is_dir(dir) then
+		require("telescope.builtin").oldfiles({
+			cwd = dir,
+		})
+	end
+end, { desc = "Telescope oldfiles visited in buffer directory" })
 map("n", "<Space>fd.", dir_file_browser, { desc = "File browser in file directory" })
 map("n", "<Space>fda", nvim.touch_in_dir, { desc = "New file in buffer directory" })
 map("n", "<Space>fd/", buffer.live_grep_d, { desc = "Live grep in buffer directory" })
@@ -223,6 +231,12 @@ map("n", "<Space>fp.", project_file_browser, { desc = "File browser in file proj
 map("n", "<Space>fpa", nvim.touch_in_project, { desc = "New file in buffer project" })
 map("n", "<Space>fp/", buffer.live_grep_p, { desc = "Live grep in buffer project directory" })
 map("n", "<Space>fpb", project_buffers, { desc = "Select buffers in buffer project" })
+map("n", "<Space>fpr", function()
+	local dir = project.find(buffer.current())
+	if dir and fs.is_dir(dir) then
+		require("telescope.builtin").oldfiles({ cwd = dir })
+	end
+end, { desc = "Telescope oldfiles visited in buffer project" })
 map("n", "<Space>.", project_find_files, { desc = "Find files in project" })
 map("n", "<C-p>", project_buffers, { desc = "Select buffers in buffer project" })
 map("n", "<C-z>", function()
@@ -308,7 +322,6 @@ map("n", "<Space>hnm", ":Neotree ~/.user/nixos/systemd.nix<CR>", { desc = "Open 
 map("n", "<Space><BS>", function()
 	local dir_history = package.user.state.dir_history
 	local len = #dir_history
-	local list = lib.list
 
 	if len == 0 then
 		return

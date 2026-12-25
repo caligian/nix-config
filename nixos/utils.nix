@@ -29,12 +29,11 @@ let
     gitConfigFile = pkgs.config.gitConfigFile;
   };
 
-  make-lua-pkg = require-utils "luarock" {
+  lua-utils = require-utils "lua" {
     inherit
       fetch-github
       fetch-url
-      attr-omit-null
-      attr-rename
+      attr-rename'
       is-null
       ;
     buildLuaPackage = pkgs.luajitPackages.buildLuaPackage;
@@ -182,6 +181,8 @@ let
   make-python-github-pkg = python-utils.make-python-github-pkg;
 
   # Lua & Neovim
+  make-lua-pkg = lua-utils.make-lua-pkg;
+  make-lua-github-pkg = lua-utils.make-lua-github-pkg;
   make-neovim = nvim-utils.make-neovim;
   make-neovim-plugin = nvim-utils.make-neovim-plugin;
   make-neovim-package-path = nvim-utils.make-neovim-package-path;
@@ -422,6 +423,7 @@ let
       make-option
       make-override
       make-lua-pkg
+      make-lua-github-pkg
       make-neovim
       make-neovim-package-cpath
       make-neovim-package-path

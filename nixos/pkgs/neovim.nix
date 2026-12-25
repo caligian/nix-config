@@ -27,7 +27,6 @@ let
     luasystem = pkgs.luajitPackages.luasystem;
     glibc = pkgs.glibc;
     neovim = pkgs.neovim;
-    is-null = isNull;
   };
   nvim-dir = path.dir-nvim;
   init-lua = "${nvim-dir}/configuration.vim";

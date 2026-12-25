@@ -84,22 +84,23 @@ let
     {
       commit,
       hash,
+      branch ? null,
       submodules ? true,
+      meta ? {},
       ...
     }@rest:
     fetchFromGitHub (
       {
-        owner = owner;
-        repo = repo;
+      inherit owner repo hash meta;
         rev = commit;
-        hash = hash;
         fetchSubmodules = submodules;
+        branchName = branch;
       }
-      // (removeAttrs rest [
+      // (attr-rm [
         "commit"
         "hash"
         "submodules"
-      ])
+      ] rest)
     );
 in
 {

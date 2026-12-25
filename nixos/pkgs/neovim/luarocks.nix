@@ -7,6 +7,7 @@
   ...
 }:
 let
+  inherit (utils) override make-lua-pkg list-flatten;
   native = with luajitPackages; [
     penlight
     dkjson
@@ -29,13 +30,13 @@ let
     luaposix
   ];
   custom = [
-    (utils.override luasystem (old: {
+    (override luasystem (old: {
       preConfigure = (old.preConfigure or "") + ''
         export RT_DIR=${glibc.out}
       '';
     }))
 
-    (utils.make-lua-pkg "lpath" {
+    (make-lua-pkg "lpath" {
       version = "0.4.0-1";
       owner = "starwing";
       repo = "lpath";
@@ -47,7 +48,7 @@ let
       };
     })
 
-    (utils.make-lua-pkg "inspect" {
+    (make-lua-pkg "inspect" {
       version = "a8ca312";
       owner = "kikito";
       repo = "inspect.lua";
@@ -61,7 +62,7 @@ let
     })
   ];
 in
-utils.list-flatten [
+list-flatten [
   native
   custom
   neovim

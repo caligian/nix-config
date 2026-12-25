@@ -41,11 +41,12 @@ let
       owner,
       repo,
       commit,
-      hash ? fakeHash,
       pyproject,
       build-system,
       check ? false,
       submodules ? true,
+      branch ? null,
+      hash ? fakeHash,
       ...
     }@rest-args:
     let
@@ -59,12 +60,18 @@ let
         "build-system"
         "check"
         "submodules"
+        "branch"
       ] rest-args;
     in
     make-python-pkg name (
       {
         src = fetch-github owner repo {
-          inherit commit hash submodules;
+          inherit
+            commit
+            hash
+            submodules
+            branch
+            ;
         };
         inherit
           version
