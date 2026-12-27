@@ -178,6 +178,11 @@ map("n", "<Space>bk", ":call HideWindowIfPossible()<CR>", { desc = "Hide buffer"
 map("n", "<Space>bq", ":call DeleteBufferWindowIfPossible()<CR>", { desc = "Delete buffer window" })
 map("n", "<Space>bb", ":Telescope buffers<CR>", { desc = "Pick buffers" })
 map("n", "<Space>bo", "<cmd>Outline<CR>", { desc = "Toggle Outline" })
+map("n", "<Space>b/", function()
+	require("telescope.builtin").live_grep({ grep_open_files = true, use_regex = true })
+end, {
+	desc = "Grep string in open buffers",
+})
 
 -- Lsp operations
 map("n", "<Space>lr", ":Telescope lsp_references<CR>", { desc = "LSP references" })

@@ -346,6 +346,8 @@
     }
 
     bind -x '"\C-?":"cd-project-in-home"' 
-    source ${env.ADMIN_HOME}/.bashrc
+    if [[ -f ${env.ADMIN_HOME}/.bashrc ]] then
+      source ${env.ADMIN_HOME}/.bashrc
+    fi
   '';
 }

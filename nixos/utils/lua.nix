@@ -5,6 +5,7 @@
   fetch-url,
   is-null,
   attr-rename',
+  attr-rm,
 }:
 let
   make-lua-github-pkg =
@@ -15,14 +16,12 @@ let
       repo,
       commit,
       hash,
-      submodules,
-      branch ? null,
+      submodules ? true,
       ...
 
     }@base-args:
     let
-      rest-args = attr-rename' [
-        "branch"
+      rest-args = attr-rm [
         "submodules"
         "version"
         "owner"
@@ -35,11 +34,10 @@ let
           commit
           hash
           submodules
-          branch
           ;
       };
     in
-    make-lua-pkg (
+    make-lua-pkg name (
       {
         inherit src version;
       }

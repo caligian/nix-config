@@ -2,13 +2,13 @@
   lib-licenses,
   lib-platforms,
   mkDerivation,
-  attr-rename,
+  attr-rename',
   attr-omit-null,
 }:
 name:
 {
   version,
-  src,
+  src ? null,
   description ? "",
   homepage ? "",
   license ? lib-licenses.gpl3Plus,
@@ -60,6 +60,7 @@ name:
     fixup = null;
     check = null;
   },
+  env ? { },
   ...
 }@base-args:
 let
@@ -83,9 +84,8 @@ let
     "desktop-items"
   ];
   args = {
+    inherit version env;
     pname = name;
-    version = version;
-    src = src;
     meta = {
       description = description;
       homepage = homepage;
@@ -93,13 +93,14 @@ let
       platforms = platforms;
     };
   };
-  rest-args = attr-omit-null (
-    (attr-rename {
+  rest-args =
+    (attr-omit-null { inherit src; })
+    // (attr-rename' {
       desktopItems = "desktop-items";
       doCheck = "check";
       mainProgram = "main-program";
     } base-args)
-    // (attr-rename {
+    // (attr-rename' {
       unpackPhase = "unpack";
       preUnpack = "unpack-pre";
       postUnpack = "unpack-post";
@@ -122,7 +123,7 @@ let
       preFixup = "fixup-pre";
       postFixup = "fixup-post";
     } phase)
-    // (attr-rename {
+    // (attr-rename' {
       configureFlags = "configure";
       cmakeFlags = "cmake";
       mesonFlags = "meson";
@@ -130,14 +131,14 @@ let
       buildFlags = "build";
       installFlags = "install";
     } flags)
-    // (attr-rename {
+    // (attr-rename' {
       nativeCheckInputs = "check";
       propagatedNativeBuildInputs = "propagated-native";
       propagatedBuildInputs = "propagated";
       nativeBuildInputs = "native";
       buildInputs = "build";
     } deps)
-    // (attr-rename {
+    // (attr-rename' {
       dontUnpack = "unpack";
       dontPatch = "patch";
       dontConfigure = "configure";
@@ -145,7 +146,6 @@ let
       dontInstall = "install";
       dontFixup = "fixup";
       dontCheck = "check";
-    } dont)
-  );
+    } dont);
 in
 mkDerivation (args // rest-args // rest)

@@ -1,4 +1,8 @@
-{ pkgs, ... }: {
+{ pkgs, ... }:
+let
+  systemctl-bin = "/run/current-system/sw/bin/systemctl";
+in
+{
   security = {
     sudo = {
       enable = true;
@@ -7,6 +11,19 @@
         Defaults env_keep += "NIX_PATH"
       '';
       extraRules = [
+        {
+          groups = [ "wheel" ];
+          commands = [
+            {
+              command = "${systemctl-bin} start ryzenadj-loop.service";
+              options = [ "NOPASSWD" ];
+            }
+            {
+              command = "${systemctl-bin} stop ryzenadj-loop.service";
+              options = [ "NOPASSWD" ];
+            }
+          ];
+        }
         {
           users = [ "Kerambit" ];
           commands = [

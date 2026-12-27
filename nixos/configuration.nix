@@ -36,7 +36,9 @@ let
   environment = require "environment" { };
 in
 {
-  imports = [ "/etc/nixos/hardware-configuration.nix" ];
+  imports = [
+    "/etc/nixos/hardware-configuration.nix"
+  ];
 
   # Virtualization
   virtualisation = {
@@ -95,8 +97,7 @@ in
   powerManagement = {
     enable = true;
     cpuFreqGovernor = "schedutil";
-    cpufreq.min = 1300000;
-    cpufreq.max = 3800000;
+    cpufreq.max = 3300000;
   };
 
   # DO NOT TOUCH

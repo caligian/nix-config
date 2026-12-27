@@ -49,14 +49,14 @@
   umu-launcher
   cabextract
   unzip
-  
+
   (pkgs.writeShellScriptBin "install-dlls" ''
-  WINE=$(command -v wine) winetricks "$@"
+    WINE=$(command -v wine) winetricks "$@"
   '')
 
   (pkgs.writeShellScriptBin "proton-install-dlls" ''
-  set -euo pipefail
-  exec ${pkgs.umu-launcher}/bin/umu-run ${pkgs.winetricks}/bin/winetricks "$@"
+    set -euo pipefail
+    exec ${pkgs.umu-launcher}/bin/umu-run ${pkgs.winetricks}/bin/winetricks "$@"
   '')
 
   lutris

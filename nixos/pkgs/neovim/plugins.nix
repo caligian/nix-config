@@ -11,7 +11,12 @@
   ...
 }:
 let
-  inherit (utils) pkgs-neovim make-neovim-github-plugin list-flatten with-lua-pkgs;
+  inherit (utils)
+    pkgs-neovim
+    make-neovim-github-plugin
+    list-flatten
+    with-lua-pkgs
+    ;
   plugins = with pkgs-neovim; [
     # Git
     gitsigns-nvim

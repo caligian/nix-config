@@ -45,7 +45,6 @@ let
       build-system,
       check ? false,
       submodules ? true,
-      branch ? null,
       hash ? fakeHash,
       ...
     }@rest-args:
@@ -60,7 +59,6 @@ let
         "build-system"
         "check"
         "submodules"
-        "branch"
       ] rest-args;
     in
     make-python-pkg name (
@@ -70,7 +68,6 @@ let
             commit
             hash
             submodules
-            branch
             ;
         };
         inherit

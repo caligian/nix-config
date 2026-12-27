@@ -7,7 +7,7 @@
   ...
 }:
 let
-  inherit (utils) override make-lua-pkg list-flatten;
+  inherit (utils) override list-flatten make-lua-github-pkg;
   native = with luajitPackages; [
     penlight
     dkjson
@@ -36,7 +36,7 @@ let
       '';
     }))
 
-    (make-lua-pkg "lpath" {
+    (make-lua-github-pkg "lpath" {
       version = "0.4.0-1";
       owner = "starwing";
       repo = "lpath";
@@ -48,7 +48,7 @@ let
       };
     })
 
-    (make-lua-pkg "inspect" {
+    (make-lua-github-pkg "inspect" {
       version = "a8ca312";
       owner = "kikito";
       repo = "inspect.lua";

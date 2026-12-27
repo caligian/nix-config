@@ -4,17 +4,18 @@
   ...
 }:
 let
-  require-services = utils.require-services;
-  myServices = require-services [
+  inherit (utils) require-services;
+  user-services = require-services [
     "swayosd-server"
     "mako"
+    "ryzen-boost"
   ];
 in
 {
   systemd = {
     services."user@".serviceConfig.Delegate = "cpu cpuset io memory pids";
     user = {
-      services = myServices;
+      services = user-services;
       settings.Manager = {
         DefaultTimeoutStopSec = 10;
       };
@@ -32,8 +33,8 @@ in
       hybrid-sleep.enable = false;
     };
     tmpfiles.rules = [
+      "f /run/ryzen-boost.lock 0640 root users -"
       "L+ /opt/rocm - - - - ${pkgs.rocmPackages.clr}"
-      "w /sys/devices/system/cpu/cpufreq/boost - - - - 1"
     ];
   };
 }

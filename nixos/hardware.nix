@@ -4,6 +4,7 @@
 }:
 {
   hardware = {
+    cpu.amd.ryzen-smu.enable = true;
     i2c.enable = true;
     acpilight.enable = true;
     enableRedistributableFirmware = true;
@@ -28,7 +29,11 @@
       };
     };
     display = {
-      edid.linuxhw."VX2457" = ["VX2457" "2020" "Digital" ];
+      edid.linuxhw."VX2457" = [
+        "VX2457"
+        "2020"
+        "Digital"
+      ];
       outputs."HDMI-A-0".mode = "e";
     };
   };

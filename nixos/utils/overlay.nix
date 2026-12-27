@@ -14,8 +14,7 @@ let
       path = /etc/nixos/include/${script};
     in
     if !(isFile path) then throw "overlay.*: Script does not exist at ${path}" else true;
-  mkAppOverlay =
-    overlayName: interpreter: scriptName:
+  mkAppOverlay = overlayName: interpreter: scriptName:
     { ... }@args:
     if !(assertExists scriptName) || !(isString scriptName) then
       throw "make.overlay.app: scriptName must be a string, got a ${typeOf scriptName}"

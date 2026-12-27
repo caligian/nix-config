@@ -15,7 +15,21 @@ let
       ;
   };
 
-  fetch-utils = require-utils "fetch" {
+  utils-script = require-utils "scripts" {
+    inherit
+      attr-rm
+      make-derivation
+      attr-to-list
+      list-join
+      ;
+    writeTextFile = pkgs.writeTextFile;
+    makeWrapper = pkgs.makeWrapper;
+    makeBinPath = pkgs.lib.makeBinPath;
+    escapeShellArg = pkgs.lib.escapeShellArg;
+    escapeShellArgs = pkgs.lib.escapeShellArgs;
+  };
+
+  utils-fetch = require-utils "fetch" {
     inherit
       attr-rm
       attr-rename'
@@ -29,25 +43,26 @@ let
     gitConfigFile = pkgs.config.gitConfigFile;
   };
 
-  lua-utils = require-utils "lua" {
+  utils-lua = require-utils "lua" {
     inherit
       fetch-github
       fetch-url
       attr-rename'
       is-null
+      attr-rm
       ;
     buildLuaPackage = pkgs.luajitPackages.buildLuaPackage;
     buildLuarocksPackage = pkgs.luajitPackages.buildLuarocksPackage;
   };
 
-  python-utils = require-utils "python" {
+  utils-python = require-utils "python" {
     inherit attr-rm attr-rename';
     inherit fetch-pypi fetch-github;
     fakeHash = lib.fakeHash;
     buildPythonPackage = pkgs.python3Packages.buildPythonPackage;
   };
 
-  nvim-utils = require-utils "neovim" {
+  utils-neovim = require-utils "neovim" {
     inherit
       attr-rename'
       attr-rm
@@ -61,7 +76,7 @@ let
     neovim-unwrapped = pkgs.neovim-unwrapped;
   };
 
-  gnome-utils = require-utils "gnome" {
+  utils-gnome = require-utils "gnome" {
     elemAt = builtins.elemAt;
     isPath = builtins.isPath;
     readFile = builtins.readFile;
@@ -83,7 +98,7 @@ let
   };
 
   make-derivation = require-utils "derivation" {
-    inherit attr-rename attr-omit-null;
+    inherit attr-omit-null attr-rename';
     lib-licenses = lib.licenses;
     lib-platforms = lib.platforms;
     mkDerivation = pkgs.stdenv.mkDerivation;
@@ -119,6 +134,14 @@ let
     }
   );
 
+  # Misc
+
+  # Script
+  write-file = utils-script.write-file;
+  write-bin = utils-script.write-bin;
+  write-wrapped-bin = utils-script.write-wrapped-bin;
+  read-file = utils-script.read-file;
+
   # systemd-services
   make-service = service-utils.make-service;
   make-persistent-service = service-utils.make-persistent-service;
@@ -131,8 +154,8 @@ let
   make-overlay-apps = overlay.apps;
 
   # gnome keymaps
-  make-gnome-keymap = gnome-utils.make-gnome-keymap;
-  make-gnome-keymaps = gnome-utils.make-gnome-keymaps;
+  make-gnome-keymap = utils-gnome.make-gnome-keymap;
+  make-gnome-keymaps = utils-gnome.make-gnome-keymaps;
 
   # Require files
   require =
@@ -174,22 +197,31 @@ let
   require-pkgs = names: require-all require-pkg names;
   require-services = names: require-all require-service names;
   require-programs = names: require-all require-program names;
+  utils-require = {
+    inherit
+      require
+      require-pkgs
+      require-services
+      require-programs
+      require-utils
+      ;
+  };
 
   # Python packages
-  make-python-pkg = python-utils.make-python-pkg;
-  make-python-pypi-pkg = python-utils.make-python-pypi-pkg;
-  make-python-github-pkg = python-utils.make-python-github-pkg;
+  make-python-pkg = utils-python.make-python-pkg;
+  make-python-pypi-pkg = utils-python.make-python-pypi-pkg;
+  make-python-github-pkg = utils-python.make-python-github-pkg;
 
   # Lua & Neovim
-  make-lua-pkg = lua-utils.make-lua-pkg;
-  make-lua-github-pkg = lua-utils.make-lua-github-pkg;
-  make-neovim = nvim-utils.make-neovim;
-  make-neovim-plugin = nvim-utils.make-neovim-plugin;
-  make-neovim-package-path = nvim-utils.make-neovim-package-path;
-  make-neovim-package-cpath = nvim-utils.make-neovim-package-cpath;
-  make-neovim-github-plugin = nvim-utils.make-neovim-github-plugin;
-  make-neovim-path = nvim-utils.make-neovim-package-path;
-  make-neovim-cpath = nvim-utils.make-neovim-package-cpath;
+  make-lua-pkg = utils-lua.make-lua-pkg;
+  make-lua-github-pkg = utils-lua.make-lua-github-pkg;
+  make-neovim = utils-neovim.make-neovim;
+  make-neovim-plugin = utils-neovim.make-neovim-plugin;
+  make-neovim-package-path = utils-neovim.make-neovim-package-path;
+  make-neovim-package-cpath = utils-neovim.make-neovim-package-cpath;
+  make-neovim-github-plugin = utils-neovim.make-neovim-github-plugin;
+  make-neovim-path = utils-neovim.make-neovim-package-path;
+  make-neovim-cpath = utils-neovim.make-neovim-package-cpath;
 
   make-option = lib.mkOption;
   make-override = override;
@@ -205,12 +237,13 @@ let
   with-lua-pkgs = pkgs-maker: pkgs.luajit.withPackages pkgs-maker;
 
   # Fetch stuff
-  fetch-url = fetch-utils.fetch-url;
-  fetch-git = fetch-utils.fetch-git;
-  fetch-github = fetch-utils.fetch-github;
-  fetch-pypi = fetch-utils.fetch-pypi;
+  fetch-url = utils-fetch.fetch-url;
+  fetch-git = utils-fetch.fetch-git;
+  fetch-github = utils-fetch.fetch-github;
+  fetch-pypi = utils-fetch.fetch-pypi;
 
   # Misc
+  get-exe-path = lib.getExe;
   opt-list = lib.optional;
   opt-attr = lib.optionalAttrs;
   override = dst: fn: dst.overrideAttrs fn;
@@ -374,82 +407,7 @@ let
         if cond value then value else null
       ) specs
     );
-
-  utils = {
-    path = admin.path;
-    env = admin.env;
-    rename = attr-rename;
-    select = attr-select;
-    has = attr-has;
-    has-path = attr-has-path;
-    get = attr-get;
-    get' = attr-get';
-    get-path = attr-get-path;
-    join = list-join;
-    merge = attr-merge;
-    rmerge = attr-rmerge;
-    keys = attr-keys;
-    values = attr-values;
-    nth = list-nth;
-    split = str-split;
-    split' = str-split';
-
-    pkgs-luajit = pkgs.luajit;
-    pkgs-python = pkgs.python3;
-    pkgs-neovim = pkgs.vimPlugins;
-    pkgs-perl = pkgs.perl5Packages;
-    pkgs-tmux = pkgs.tmuxPlugins;
-
-    inherit admin;
-    inherit
-      pkgs
-      lib
-      config
-      options
-      ;
-
-    inherit
-      make-derivation
-      make-desktop-item
-      make-service
-      make-persistent-service
-      make-oneshot-service
-      make-overlay-script
-      make-overlay-scripts
-      make-overlay-app
-      make-overlay-apps
-      make-gnome-keymap
-      make-gnome-keymaps
-      make-option
-      make-override
-      make-lua-pkg
-      make-lua-github-pkg
-      make-neovim
-      make-neovim-package-cpath
-      make-neovim-package-path
-      make-neovim-cpath
-      make-neovim-path
-      make-neovim-plugin
-      make-neovim-github-plugin
-      make-python-pkg
-      make-python-pypi-pkg
-      make-python-github-pkg
-      ;
-
-    inherit
-      require
-      require-pkg
-      require-program
-      require-service
-      require-pkgs
-      require-services
-      require-programs
-      ;
-
-    inherit opt-list opt-attr;
-    inherit override;
-    inherit safe;
-
+  utils-data = {
     inherit
       is-ft
       is-file
@@ -561,6 +519,85 @@ let
       attr-rename'
       ;
 
+    rename = attr-rename;
+    rename' = attr-rename';
+    select = attr-select;
+    has = attr-has;
+    has-path = attr-has-path;
+    get = attr-get;
+    get' = attr-get';
+    get-path = attr-get-path;
+    join = list-join;
+    merge = attr-merge;
+    rmerge = attr-rmerge;
+    keys = attr-keys;
+    values = attr-values;
+    nth = list-nth;
+    split = str-split;
+    split' = str-split';
+  };
+
+  utils = utils-data // {
+    path = admin.path;
+    env = admin.env;
+
+    pkgs-luajit = pkgs.luajit;
+    pkgs-python = pkgs.python3;
+    pkgs-neovim = pkgs.vimPlugins;
+    pkgs-perl = pkgs.perl5Packages;
+    pkgs-tmux = pkgs.tmuxPlugins;
+
+    inherit admin get-exe-path;
+
+    inherit
+      pkgs
+      lib
+      config
+      options
+      ;
+
+    inherit
+      make-derivation
+      make-desktop-item
+      make-service
+      make-persistent-service
+      make-oneshot-service
+      make-overlay-script
+      make-overlay-scripts
+      make-overlay-app
+      make-overlay-apps
+      make-gnome-keymap
+      make-gnome-keymaps
+      make-option
+      make-override
+      make-lua-pkg
+      make-lua-github-pkg
+      make-neovim
+      make-neovim-package-cpath
+      make-neovim-package-path
+      make-neovim-cpath
+      make-neovim-path
+      make-neovim-plugin
+      make-neovim-github-plugin
+      make-python-pkg
+      make-python-pypi-pkg
+      make-python-github-pkg
+      ;
+
+    inherit
+      require
+      require-pkg
+      require-program
+      require-service
+      require-pkgs
+      require-services
+      require-programs
+      ;
+
+    inherit opt-list opt-attr;
+    inherit override;
+    inherit safe;
+
     inherit
       with-lua-pkgs
       with-perl-pkgs
@@ -573,6 +610,23 @@ let
       fetch-github
       fetch-pypi
       fetch-url
+      ;
+
+    inherit
+      write-file
+      write-bin
+      write-wrapped-bin
+      read-file
+      ;
+
+    inherit
+      utils-script
+      utils-require
+      utils-neovim
+      utils-fetch
+      utils-lua
+      utils-gnome
+      utils-data
       ;
 
     inherit gvariant;
