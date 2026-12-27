@@ -109,7 +109,7 @@ let
     makeDesktopItem = pkgs.makeDesktopItem;
   };
 
-  service-utils = require-utils "service" {
+  utils-service = require-utils "service" {
     inherit attr-omit-null attr-rmerge;
   };
 
@@ -134,8 +134,6 @@ let
     }
   );
 
-  # Misc
-
   # Script
   write-file = utils-script.write-file;
   write-bin = utils-script.write-bin;
@@ -143,9 +141,9 @@ let
   read-file = utils-script.read-file;
 
   # systemd-services
-  make-service = service-utils.make-service;
-  make-persistent-service = service-utils.make-persistent-service;
-  make-oneshot-service = service-utils.make-oneshot-service;
+  make-service = utils-service.make-service;
+  make-persistent-service = utils-service.make-persistent-service;
+  make-oneshot-service = utils-service.make-oneshot-service;
 
   # overlays
   make-overlay-script = overlay.script;
@@ -627,6 +625,7 @@ let
       utils-lua
       utils-gnome
       utils-data
+      utils-service
       ;
 
     inherit gvariant;
